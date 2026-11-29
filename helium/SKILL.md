@@ -1,17 +1,28 @@
 ---
 name: helium
-description: Drive the user's own Helium browser over DevTools from Linux, WSL or Windows, with their logins, in tabs kept apart from theirs. Use when a task needs a site the user is signed in to, a real non-headless browser that captchas accept, or a page handed to the user to finish.
+description: Drive a real, non-headless Helium browser over DevTools from Linux, WSL or Windows, either as a fresh isolated instance (default) or attached to the user's own Helium. Prefer T3's preview browser (`preview_*`) first; use Helium when preview is absent or insufficient, or when a task needs a real browser, the user's existing logins, or a page handed to the user.
 ---
 
 # Helium
 
-`scripts/helium.mjs` in this skill's folder drives the user's own Helium over DevTools, so it carries their logins in one cookie jar. It is a real, non-headless browser, because captchas reject headless ones. From WSL it reaches the Windows Helium through a PowerShell relay.
+`scripts/helium.mjs` in this skill's folder drives Helium over DevTools as a real, non-headless browser (useful when captchas reject headless browsers or a page must be shown to the user). From WSL it reaches Windows Helium through a PowerShell relay.
 
-`start` attaches through one connection that a background process holds until `stop`. Helium asks the user to approve each new connection, so every later command reuses it. Each tab you `open` gets its own minimized window, and the commands act only on those tabs, never on the user's. Every command prints one JSON line. The commands here are bash; on Windows, run them in Git Bash.
+## Browser choice
+
+Pick in this order:
+
+1. **T3 preview browser (`preview_*`)** - first choice whenever it is available and fits the task.
+2. **Isolated Helium (`node $H start`)** - default when using this skill. Spins up a dedicated Helium with a temporary profile and closes it on `stop`. Needs no approval and runs unattended, without disturbing the user's browser.
+3. **User's running Helium (`node $H start --user`)** - last resort. Attaches to the user's own profile with their logins, in minimized windows kept apart from their tabs. Because Helium prompts the user to approve every new connection and the user is not always at the keyboard, use `--user` only when the task strictly needs their existing logins or their own browser session.
+
+## Commands
+
+`start` holds one DevTools connection in a background daemon until `stop`. Each tab you `open` gets its own minimized window, and in `--user` mode commands act only on tabs opened by that connection, never on the user's. Every command prints one JSON line. The commands here are bash; on Windows, run them in Git Bash.
 
 ```bash
 H=<this skill's folder>/scripts/helium.mjs
-node $H start                 # attach to Helium, opening it if closed; waits up to 2 minutes for the user to approve the connection, and after 3 seconds shows a desktop notification and raises Helium
+node $H start                 # spin up an isolated Helium with a temporary profile (unattended, no approval prompt)
+node $H start --user          # attach to the user's Helium, opening it if closed; waits up to 2 minutes for approval, and after 3 seconds shows a desktop notification and raises Helium
 node $H open <url>            # new tab, becomes current
 node $H snapshot              # page text plus numbered visible elements, shadow DOM included; scoped to an open modal, --all for the whole page
 node $H click <ref>           # prints dialog: true when a modal is open after the click
@@ -26,15 +37,15 @@ node $H dialog accept         # or dismiss; answers a page's alert, confirm or p
 node $H shot                  # screenshot path, for showing the user
 node $H show                  # bring the current tab's window up for the user; hide minimizes it again
 node $H close
-node $H stop                  # close every tab this connection opened and detach; Helium stays open
+node $H stop                  # in isolated mode, close Helium and delete its temporary profile; in --user mode, close every tab this connection opened and leave Helium open
 ```
 
 When `start` fails, do no browser work and report its error, such as an unapproved connection or remote debugging turned off.
 
 Refs come from the latest snapshot. Take a new one after every click that changes the page. A typeahead field, such as a city, wants you to fill it, snapshot, and click a suggestion. Snapshots reach into same-origin iframes. When a form sits in a cross-origin iframe, `eval` its `src` and `goto` it.
 
-One connection serves the whole machine, so two runs that use it at once share tabs and the current tab, and either one's `stop` closes both runs' tabs.
+By default one daemon serves the whole machine, so concurrent runs share tabs and `stop` ends the shared session. Set `HELIUM_SESSION=<name>` to run an isolated session alongside another run without colliding.
 
 ## Setup
 
-`start` needs Helium at `/opt/helium/helium` on Linux or under `%LOCALAPPDATA%\imput\Helium` on Windows and WSL, with remote debugging on at `chrome://inspect/#remote-debugging`. Set `HELIUM_BROWSER` when Helium lives elsewhere and `HELIUM_USER_DATA` when its user data folder does. Its state, log and screenshots go in `~/.local/state/helium/`.
+Helium is expected at `/opt/helium/helium` on Linux or under `%LOCALAPPDATA%\imput\Helium` on Windows and WSL; set `HELIUM_BROWSER` when it lives elsewhere. `--user` mode also needs remote debugging on at `chrome://inspect/#remote-debugging`, and honors `HELIUM_USER_DATA` when the user data folder lives elsewhere. State, logs and screenshots go in `~/.local/state/helium/`.

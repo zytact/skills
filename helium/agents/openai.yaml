@@ -1,5 +1,5 @@
 interface:
   display_name: "Helium"
-  short_description: "Drive the user's own Helium browser with their logins"
+  short_description: "Drive an isolated Helium browser or attach to the user's own"
 policy:
   allow_implicit_invocation: true

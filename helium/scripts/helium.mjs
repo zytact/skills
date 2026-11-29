@@ -2,7 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createConnection, createServer } from 'node:net';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,10 +16,12 @@ const LOCAL_APP_DATA = WSL ? run('wslpath', run('cmd.exe', '/d', '/c', 'echo %LO
 const BROWSER = process.env.HELIUM_BROWSER ?? (WINDOWS ? join(LOCAL_APP_DATA, 'imput/Helium/Application/chrome.exe') : '/opt/helium/helium');
 const USER_DATA = process.env.HELIUM_USER_DATA ?? (WINDOWS ? join(LOCAL_APP_DATA, 'imput/Helium/User Data') : join(homedir(), '.config/net.imput.helium'));
 const STATE = join(homedir(), '.local/state/helium');
-const DAEMON_FILE = join(STATE, 'browser.json');
-const DAEMON_LOG = join(STATE, 'browser.log');
+const SESSION = process.env.HELIUM_SESSION || 'browser';
+const DAEMON_FILE = join(STATE, `${SESSION}.json`);
+const DAEMON_LOG = join(STATE, `${SESSION}.log`);
 const SHOTS = join(STATE, 'shots');
 const ATTACH_TIMEOUT_MS = 120000;
+const LAUNCH_TIMEOUT_MS = 30000;
 const REQUEST_TIMEOUT_MS = 60000;
 mkdirSync(STATE, { recursive: true });
 
@@ -71,20 +73,27 @@ async function runningDaemon() {
   return reply?.ok ? info : null;
 }
 
-async function startCommand() {
+async function startCommand(args) {
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--user')) fail('Usage: helium.mjs start [--user]');
+  const mode = args[0] === '--user' ? 'user' : 'isolated';
   const running = await runningDaemon();
-  if (running) return print({ ok: true, attached: true });
+  if (running) {
+    const runningMode = running.mode ?? 'user';
+    if (runningMode === mode) return print({ ok: true, mode, attached: true });
+    fail(`A Helium session is already running in ${runningMode} mode. Run stop first, or set HELIUM_SESSION.`);
+  }
   rmSync(DAEMON_FILE, { force: true });
   const log = openSync(DAEMON_LOG, 'w');
-  spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve'], { detached: true, stdio: ['ignore', log, log] }).unref();
-  const deadline = Date.now() + ATTACH_TIMEOUT_MS + 45000;
+  spawn(process.execPath, [fileURLToPath(import.meta.url), 'serve', mode], { detached: true, stdio: ['ignore', log, log] }).unref();
+  const timeout = mode === 'user' ? ATTACH_TIMEOUT_MS + 45000 : LAUNCH_TIMEOUT_MS + 15000;
+  const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
     const info = readJson(DAEMON_FILE);
     if (info?.error) {
       rmSync(DAEMON_FILE, { force: true });
       fail(info.error);
     }
-    if (info?.port) return print({ ok: true, attached: true });
+    if (info?.port) return print({ ok: true, mode, attached: true });
     await sleep(250);
   }
   fail(`The browser daemon did not start. See ${DAEMON_LOG}.`);
@@ -101,11 +110,12 @@ async function clientCommand(name, args) {
   if (!reply.ok) process.exit(1);
 }
 
-function activePort() {
-  const file = join(USER_DATA, 'DevToolsActivePort');
+function activePort(dir = USER_DATA) {
+  const file = join(dir, 'DevToolsActivePort');
   if (!existsSync(file)) return null;
-  const [port, path] = readFileSync(file, 'utf8').split('\n');
-  return { port: port.trim(), path: path.trim(), written: statSync(file).mtimeMs };
+  const lines = readFileSync(file, 'utf8').trim().split(/\r?\n/);
+  if (lines.length < 2) return null;
+  return { port: lines[0].trim(), path: lines[1].trim(), written: statSync(file).mtimeMs };
 }
 
 function tunnel(port) {
@@ -153,12 +163,15 @@ $notifier.Show([Windows.UI.Notifications.ToastNotification]::new($toast))`;
   spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], { cwd: CWD, stdio: 'ignore' }).on('error', () => {});
 }
 
-async function connect(url, onEvent, onClose) {
+async function connect(url, onEvent, onClose, { prompt = false, timeoutMs = ATTACH_TIMEOUT_MS } = {}) {
   const ws = new WebSocket(url);
   await new Promise((resolve, reject) => {
-    const awaitingApproval = setTimeout(promptForApproval, 3000);
-    const timer = setTimeout(() => reject(new Error('timeout')), ATTACH_TIMEOUT_MS);
-    const settle = () => (clearTimeout(awaitingApproval), clearTimeout(timer));
+    const awaitingApproval = prompt ? setTimeout(promptForApproval, 3000) : null;
+    const timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
+    const settle = () => {
+      if (awaitingApproval) clearTimeout(awaitingApproval);
+      clearTimeout(timer);
+    };
     ws.onopen = () => (settle(), resolve());
     ws.onerror = () => (settle(), reject(new Error('refused')));
   });
@@ -195,13 +208,55 @@ async function connect(url, onEvent, onClose) {
   return send;
 }
 
+async function removeDir(dir) {
+  if (!dir) return;
+  for (let i = 0; i < 15; i++) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      if (!existsSync(dir)) return;
+    } catch {}
+    await sleep(200);
+  }
+}
+
+async function launch(onEvent, onClose) {
+  if (!existsSync(BROWSER)) throw new Error(`No browser at ${BROWSER}. Set HELIUM_BROWSER.`);
+  const base = WINDOWS ? join(LOCAL_APP_DATA, 'Temp') : tmpdir();
+  const profileDir = join(base, `helium-${process.pid}-${Date.now()}`);
+  mkdirSync(profileDir, { recursive: true });
+  const child = spawn(BROWSER, [
+    `--user-data-dir=${browserPath(profileDir)}`,
+    '--remote-debugging-port=0',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--no-startup-window',
+  ], { cwd: CWD, detached: true, stdio: 'ignore' });
+  child.unref();
+  try {
+    const deadline = Date.now() + LAUNCH_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      const active = activePort(profileDir);
+      if (active) {
+        const send = await connect(await endpoint(active), onEvent, onClose, { prompt: false, timeoutMs: 15000 });
+        return { send, profileDir, child };
+      }
+      await sleep(250);
+    }
+    throw new Error('Isolated Helium did not open a DevTools port.');
+  } catch (error) {
+    if (child.pid && alive(child.pid)) try { process.kill(child.pid); } catch {}
+    await removeDir(profileDir);
+    throw error;
+  }
+}
+
 async function attach(onEvent, onClose) {
   const existing = activePort();
   if (existing) {
     const url = await endpoint(existing);
-    const send = await connect(url, onEvent, onClose).catch((error) => error);
-    if (!(send instanceof Error)) return send;
-    if (send.message === 'timeout') throw new Error('Helium did not accept the DevTools connection. Approve the remote debugging prompt in Helium, then run start again.');
+    const send = await connect(url, onEvent, onClose, { prompt: true }).catch((error) => error);
+    if (!(send instanceof Error)) return { send, profileDir: null, child: null };
+    if (send.message === 'timeout') throw new Error('Helium did not accept the DevTools connection. Approve the remote debugging prompt in Helium, then run start --user again.');
   }
   if (!existsSync(BROWSER)) throw new Error(`Helium is not running and there is no browser at ${BROWSER}. Set HELIUM_BROWSER.`);
   spawn(BROWSER, [], { cwd: CWD, detached: true, stdio: 'ignore' }).unref();
@@ -209,9 +264,12 @@ async function attach(onEvent, onClose) {
   for (let i = 0; i < 120; i++) {
     await sleep(250);
     const active = activePort();
-    if (active && active.written >= launched - 1000) return connect(await endpoint(active), onEvent, onClose);
+    if (active && active.written >= launched - 1000) {
+      const send = await connect(await endpoint(active), onEvent, onClose, { prompt: true });
+      return { send, profileDir: null, child: null };
+    }
   }
-  throw new Error('Helium is running without remote debugging. Turn it on at chrome://inspect/#remote-debugging, then run start again.');
+  throw new Error('Helium is running without remote debugging. Turn it on at chrome://inspect/#remote-debugging, then run start --user again.');
 }
 
 const DIALOGS = `(() => {
@@ -313,17 +371,30 @@ const KEYS = {
   Backspace: { key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 },
 };
 
-async function serve() {
+async function serve(mode = 'isolated') {
   const tabs = new Set();
   const sessions = new Map();
   const dialogs = new Map();
   let current = null;
   let send;
+  let profileDir = null;
+  let child = null;
   const dialogError = ({ type, message }) => new Error(`The page opened a ${type} dialog: "${message}". Run dialog accept or dialog dismiss.`);
   let shuttingDown = false;
-  const exit = (reason) => {
-    console.error(`${new Date().toISOString()} exit: ${reason}`);
+  let exiting = false;
+  const clearDaemonFile = () => {
     if (readJson(DAEMON_FILE)?.pid === process.pid) rmSync(DAEMON_FILE, { force: true });
+  };
+  const exit = async (reason) => {
+    if (exiting) return;
+    exiting = true;
+    console.error(`${new Date().toISOString()} exit: ${reason}`);
+    clearDaemonFile();
+    if (mode === 'isolated') {
+      await sleep(250);
+      if (child?.pid && alive(child.pid)) try { process.kill(child.pid); } catch {}
+      await removeDir(profileDir);
+    }
     process.exit(0);
   };
   const onEvent = ({ method, params, sessionId }) => {
@@ -341,7 +412,8 @@ async function serve() {
   };
 
   try {
-    send = await attach(onEvent, (event) => shuttingDown || exit(`Helium closed the DevTools connection (code ${event?.code})`));
+    const start = mode === 'user' ? attach : launch;
+    ({ send, profileDir, child } = await start(onEvent, (event) => shuttingDown || exit(`Helium closed the DevTools connection (code ${event?.code})`)));
   } catch (error) {
     writeFileSync(DAEMON_FILE, JSON.stringify({ error: error.message }));
     process.exit(1);
@@ -550,9 +622,15 @@ async function serve() {
 
     async stop() {
       shuttingDown = true;
-      for (const targetId of tabs) await send('Target.closeTarget', { targetId }).catch(() => {});
+      clearDaemonFile();
+      server.close();
+      if (mode === 'isolated') {
+        await send('Browser.close').catch(() => {});
+      } else {
+        for (const targetId of tabs) await send('Target.closeTarget', { targetId }).catch(() => {});
+      }
       setTimeout(() => exit('stop'), 100);
-      return { attached: false };
+      return { attached: false, mode };
     },
   };
 
@@ -572,11 +650,11 @@ async function serve() {
       });
     });
   });
-  server.listen(0, '127.0.0.1', () => writeFileSync(DAEMON_FILE, JSON.stringify({ port: server.address().port, pid: process.pid })));
+  server.listen(0, '127.0.0.1', () => writeFileSync(DAEMON_FILE, JSON.stringify({ port: server.address().port, pid: process.pid, mode })));
 }
 
 const [name, ...args] = process.argv.slice(2);
-if (name === 'serve') await serve();
-else if (name === 'start') await startCommand();
+if (name === 'serve') await serve(args[0] ?? 'isolated');
+else if (name === 'start') await startCommand(args);
 else if (name) await clientCommand(name, args);
 else fail('Usage: helium.mjs <command>');
