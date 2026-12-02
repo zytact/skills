@@ -12,9 +12,9 @@ This skill builds on `is-dl`. Read its skill file (`~/.agents/skills/is-dl/SKILL
 
 ## The browser
 
-Applications go through the user's own Helium, driven by the `helium` skill, which carries their LinkedIn, Google and other logins. Read its skill file (`~/.agents/skills/helium/SKILL.md`) before the first browser command. Below, `$H` is its `scripts/helium.mjs`.
+Applications go through the user's own Helium, driven by the `browse` CLI through the `helium` skill, which carries their LinkedIn, Google and other logins. Read its skill file (`~/.agents/skills/helium/SKILL.md`) before the first browser command. Group every tab a run opens under `--group=job-apply` and pass `--tab=<id>` to every follow-up command on that tab.
 
-A LinkedIn listing loads its description late. Wait about 6 seconds after `open`, click "… more" if the description shows one, then snapshot with `--all`.
+A LinkedIn listing loads its description late. Wait about 6 seconds after `navigate`, click "… more" if the description shows one, then snapshot with `--within=body`.
 
 ## First run on a machine
 
@@ -22,7 +22,7 @@ A new machine lacks the user's private files. Set up whatever is missing, then c
 
 - **`~/.config/is-dl/answers.md`.** Copy `references/answers-template.md` from this skill's folder there. Ask the user for every `<placeholder>` in one message, fill in their answers in their words, and leave "Learned answers" empty. Take anything the resume already states, such as degree and graduation, from `resume.yaml` and ask only to confirm it. Never put the file in a git repository; if `~/.config/is-dl` is a dotfiles-managed folder, check that the repo ignores `answers.md`.
 - **`$APPLICANT_PHONE`.** Ask the user for the number with country code. Add `export APPLICANT_PHONE=<number>` to `~/.secrets`, creating it if needed, and make sure every shell loads it: `. "$HOME/.secrets"` in `~/.zshenv`, and on Windows the PowerShell profile too. Never write the number anywhere else.
-- **Helium.** Set it up as the `helium` skill's Setup says. The user signs in to LinkedIn, Gmail, Wellfound and workatastartup.com in Helium.
+- **Helium.** Confirm `browse status` reports the extension connected. The user signs in to LinkedIn, Gmail, Wellfound and workatastartup.com in Helium.
 - **is-dl.** `is-dl doctor` covers it. A missing resume (`~/.config/is-dl/resume/resume.yaml`) is the user's to supply; stop and say so.
 
 ## Usage gate
@@ -38,7 +38,7 @@ If the read fails, the gate passes and the report notes the failure.
 
 When the gate trips:
 
-1. `node $H stop` if the browser is running.
+1. Close open run tabs with `browse tabs close --group=job-apply` if any are open.
 2. Create one `schedule_task` titled `Job apply continuation`, bound to this thread: `fixed_time` at the reset time of the window that tripped plus 5 minutes, with `weekdays` set to that time's local weekday, not today's. Its prompt tells the run to find the task by title with `list_scheduled_tasks` and delete it, then run `/job-apply` (fallback: this skill file's path) as a scheduled, non-trial continuation that applies to at most `<n>` jobs, where `<n>` is what remains of the original run's 10.
 3. End with the report.
 
@@ -104,7 +104,7 @@ Fewer good listings than the limit is fine. Never pad.
 
 Once every LinkedIn search has finished, extra roles included:
 
-1. `node $H start --user`, then `open https://www.linkedin.com/feed/` and `snapshot`. The page must show the feed, not "Sign in" or "Join now". Then `close`. If it is signed out, do no LinkedIn work this run and tell the user to sign in to LinkedIn in Helium. Never ask for credentials.
+1. Run `browse status` to confirm Helium is connected, then `browse navigate https://www.linkedin.com/feed/ --group=job-apply` and `browse snapshot --tab=<id>`. The page must show the feed, not "Sign in" or "Join now". Then close the tab with `browse tabs close --tab=<id>`. If it is signed out, do no LinkedIn work this run and tell the user to sign in to LinkedIn in Helium. Never ask for credentials.
 2. Read `~/.local/state/job-apply/pending.json` if it exists. Apply first to the `queued` jobs and to `stopped` jobs the user has since answered. They count toward the run's 10. A `drafted` job waits for the user; see Drafts. Never resubmit an `interrupted` job; see Log.
 3. After the run's last application, check every other entry in `pending.json` for a closed listing, as Closed listings describes. Pause about 20 seconds between LinkedIn pages.
 
@@ -119,8 +119,8 @@ A listing has closed when it or its apply page says it is closed or no longer ac
 For each kept listing, one at a time:
 
 1. Add a variant to `variants.yaml` named `<company>-<role>`, by copying an existing block and changing only `headline`, `lead` and `drop`. Build it with `is-dl resume build --variant <name> --json` and take the PDF path from its output. Fix overflow by dropping bullets, as the is-dl skill says.
-2. `open` the listing and `snapshot`. If it has closed, handle it as Closed listings says and move on. For a Y Combinator job, `open` `https://www.workatastartup.com/jobs/<jobId>` instead. Its `applyUrl` only leads to the profile wizard. A LinkedIn listing whose Apply goes to `ycombinator.com` or `workatastartup.com` is a Y Combinator job too: find the role on the company's page (`https://www.ycombinator.com/companies/<slug>`, its `jobPostings` in the `data-page` JSON) and continue with its `id` as the `jobId` and `source` set to `ycombinator`. If the role is not there, it has closed; reject it.
-3. Click Easy Apply, or Apply when it leads to the employer's site. External sites are fine, but only those that need no new account. A site you are already signed in to, such as Google Forms, is fine. A site's Google sign-in, such as Google Careers, uses only the Google account whose address is the contact email in `resume.yaml`, never another account Helium has. If Helium is not signed in to that account, stop on the job. When the employer's site describes the role, read that description before the form. Where it differs from the board listing on location, pay or hours, the employer's site wins: judge the job again by the keep rules and reject it if it fails. If the listing only gives an email address, write a Gmail draft; see Email drafts. On a Y Combinator job page, a signed-in user's name shows next to "My profile". If the page shows "Sign in" there instead, stop on every Y Combinator job this run and tell the user to sign in to workatastartup.com in Helium. Snapshots miss its Apply link, so click it with `eval`: the `a` element whose text is exactly `Apply`. It opens a dialog with one message to the founder, at least 50 characters, and a Send button. Write the message as Drafts describes. When the dialog says the qualifications might not match, re-check the listing against the keep rules and go ahead if it still passes. Never click Send on a run; see Drafts. A Wellfound job page that shows `Log In` and `Sign Up` is signed out: stop on every Wellfound job this run and tell the user to sign in to wellfound.com in Helium. When `click` on Easy Apply prints `dialog: false`, wait 3 seconds and snapshot before clicking again. A second click on an open form closes it and asks "Save this application?"; answer Discard and start over.
+2. `browse navigate <url> --group=job-apply` for the listing and `snapshot`. If it has closed, handle it as Closed listings says and move on. For a Y Combinator job, navigate to `https://www.workatastartup.com/jobs/<jobId>` instead. Its `applyUrl` only leads to the profile wizard. A LinkedIn listing whose Apply goes to `ycombinator.com` or `workatastartup.com` is a Y Combinator job too: find the role on the company's page (`https://www.ycombinator.com/companies/<slug>`, its `jobPostings` in the `data-page` JSON) and continue with its `id` as the `jobId` and `source` set to `ycombinator`. If the role is not there, it has closed; reject it.
+3. Click Easy Apply, or Apply when it leads to the employer's site. External sites are fine, but only those that need no new account. A site you are already signed in to, such as Google Forms, is fine. A site's Google sign-in, such as Google Careers, uses only the Google account whose address is the contact email in `resume.yaml`, never another account Helium has. If Helium is not signed in to that account, stop on the job. When the employer's site describes the role, read that description before the form. Where it differs from the board listing on location, pay or hours, the employer's site wins: judge the job again by the keep rules and reject it if it fails. If the listing only gives an email address, write a Gmail draft; see Email drafts. On a Y Combinator job page, a signed-in user's name shows next to "My profile". If the page shows "Sign in" there instead, stop on every Y Combinator job this run and tell the user to sign in to workatastartup.com in Helium. Snapshots miss its Apply link, so click it with `eval`: the `a` element whose text is exactly `Apply`. It opens a dialog with one message to the founder, at least 50 characters, and a Send button. Write the message as Drafts describes. When the dialog says the qualifications might not match, re-check the listing against the keep rules and go ahead if it still passes. Never click Send on a run; see Drafts. A Wellfound job page that shows `Log In` and `Sign Up` is signed out: stop on every Wellfound job this run and tell the user to sign in to wellfound.com in Helium. If Easy Apply does not open a dialog right away, wait 3 seconds and snapshot before clicking again. A second click on an open form closes it and asks "Save this application?"; answer Discard and start over.
 4. Fill the form:
    - Contact fields and screening questions come from `answers.md`. Copy the facts. Do not round, stretch or guess. Where `answers.md` and `resume.yaml` disagree, `answers.md` wins in forms. Never edit `resume.yaml` to match.
    - `$APPLICANT_PHONE` already starts with `+91`. When the form has its own country code field, pick India there and enter the number without `+91`.
@@ -132,9 +132,9 @@ For each kept listing, one at a time:
 5. On the last page before submit, snapshot and check every field against what you meant to send. If it shows a captcha, such as an "I'm not a robot" checkbox or a puzzle, do not submit. Stop on the job for a captcha handoff.
 6. Submit, then snapshot and confirm the page says the application was sent. Without that confirmation it did not happen. A Submit `click` can do nothing: note `performance.getEntriesByType('resource').length` with `eval` before it, and if the page is unchanged and the count has not grown, `eval` `requestSubmit()` on the button's form once. If nothing confirms within 60 seconds of a submit that did send, do not resubmit. If the page loads a captcha script (`eval` for a `script[src]` containing `recaptcha`, `hcaptcha` or `turnstile`), the captcha most likely rejected it. Stop on the job for a captcha handoff. Otherwise mark the job `interrupted`, as Log describes.
 7. Log it, as described below.
-8. `close` the tab. On a scheduled run, run the usage gate before the next listing.
+8. Close the tab with `browse tabs close --tab=<id>`. On a scheduled run, run the usage gate before the next listing.
 
-`node $H stop` when the run ends, unless a captcha handoff is waiting on the user.
+Close any remaining tabs with `browse tabs close --group=job-apply` when the run ends, unless a captcha handoff is waiting on the user.
 
 ### Scripts
 
@@ -145,7 +145,7 @@ Write a script when it saves work, in one of two places:
 
 Read that `README.md` before writing a new script, and use or improve a script it lists instead of writing a second one. The report names every script you added or changed there.
 
-When the user's prompt says this is a trial, stop at step 5 for every job instead. Show a `shot`, list what you filled in, and wait for the user to say submit. Keep the tab open and the browser running while you wait.
+When the user's prompt says this is a trial, stop at step 5 for every job instead. Show a `screenshot`, list what you filled in, and wait for the user to say submit. Keep the tab open with `--keepOpen` while you wait.
 
 ### When to stop on a job and ask
 
@@ -161,7 +161,7 @@ Record it in `pending.json` with the exact question and a link. At the end of th
 
 #### Captcha handoff
 
-When the user asks for a stopped captcha job, `open` it and redo every fill from the values recorded in its entry. Leave the tab on the last page with the captcha unsolved and nothing submitted, run `show`, and tell the user it is ready. They solve the captcha and submit. When they say it is done, `snapshot` that tab, confirm the page says the application was sent, log it as below, then `stop`. If they close the window without submitting, the job stays stopped.
+When the user asks for a stopped captcha job, navigate to it and redo every fill from the values recorded in its entry. Leave the tab on the last page with the captcha unsolved and nothing submitted, call `browse handoff "Solve the captcha and submit, then click Continue." --tab=<id>`, and wait for it to return. Once the user continues, `snapshot` that tab, confirm the page says the application was sent, log it as below, then close the tab with `browse tabs close --tab=<id>`. If they close the tab without submitting, the job stays stopped.
 
 When the user answers, add each reusable fact under "Learned answers" in `answers.md` in their words, so the same question never reaches them twice. A cover letter is not a reusable fact.
 
@@ -182,11 +182,11 @@ Claim only what `resume.yaml` and `answers.md` show. For a form answer, answer t
 
 #### Email drafts
 
-Draft from the account whose address is the contact email in `resume.yaml`. `open https://mail.google.com/mail/?authuser=<address>`; the tab title must end with `<address> - Gmail`. If it does not, that account is not signed in: stop on every email job this run and tell the user to sign in to it in Helium.
+Draft from the account whose address is the contact email in `resume.yaml`. Run `browse navigate "https://mail.google.com/mail/?authuser=<address>" --group=job-apply`; the tab title must end with `<address> - Gmail`. If it does not, that account is not signed in: stop on every email job this run and tell the user to sign in to it in Helium.
 
-1. `goto https://mail.google.com/mail/?authuser=<address>&view=cm&fs=1&to=<to>&su=<subject>&body=<body>`, each value URL-encoded, newlines as `%0A`. The subject follows the listing's instructions; without any, use `<role> application - <name>`.
-2. `snapshot` once the page settles, and `upload` the built PDF to the `Filedata` file input.
-3. Snapshot until the page text shows `Attachment resume.pdf added` and `Draft saved`, then `close` the tab to leave the compose; its Discard button freezes the tab.
+1. Run `browse navigate "https://mail.google.com/mail/?authuser=<address>&view=cm&fs=1&to=<to>&su=<subject>&body=<body>" --tab=<id>`, each value URL-encoded, newlines as `%0A`. The subject follows the listing's instructions; without any, use `<role> application - <name>`.
+2. `snapshot` once the page settles, copy the built PDF into `%TEMP%`, and `browse upload` it to the `Filedata` file input.
+3. Snapshot until the page text shows `Attachment resume.pdf added` and `Draft saved`, then close the tab with `browse tabs close --tab=<id>` to leave the compose; its Discard button freezes the tab.
 
 #### Approval
 
@@ -240,4 +240,4 @@ End every run with:
 
 ## Feedback
 
-Whenever this skill or `helium.mjs` is unclear, wrong or missing something, append a note to `~/.local/state/job-apply/feedback.md`: one line under a heading with the run's date, naming the job or command it came from. Skip a note the file already has in substance. Agents that fix the skill work through this file and remove each note they resolve.
+Whenever this skill or `browse` usage is unclear, wrong or missing something, append a note to `~/.local/state/job-apply/feedback.md`: one line under a heading with the run's date, naming the job or command it came from. Skip a note the file already has in substance. Agents that fix the skill work through this file and remove each note they resolve.
