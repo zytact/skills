@@ -27,7 +27,7 @@ A new machine lacks the user's private files. Set up whatever is missing, then c
 
 ## Usage gate
 
-A run lasts 30 minutes or more and uses a few percent of the weekly limit, so a scheduled run first checks the model's 5-hour and 7-day usage windows. A scheduled run is one whose prompt says so, including a continuation. The gate trips when the 5-hour window is at 70% or more, or the 7-day window at 90% or more, and that window resets more than 45 minutes from now. When both trip, the later reset counts.
+A run lasts 30 minutes or more and uses a few percent of the weekly limit, so a scheduled run first checks the model's 5-hour and 7-day usage windows. A scheduled run is one whose prompt says so, including a continuation. The gate trips when the 5-hour window is at 80% or more, or the 7-day window at 93% or more, and that window resets more than 45 minutes from now. When both trip, the later reset counts.
 
 Read the window of the account the run's own model bills to:
 
@@ -42,7 +42,7 @@ When the gate trips:
 2. Create one `schedule_task` titled `Job apply continuation`, bound to this thread: `fixed_time` at the reset time of the window that tripped plus 5 minutes, with `weekdays` set to that time's local weekday, not today's. Its prompt tells the run to find the task by title with `list_scheduled_tasks` and delete it, then run `/job-apply` (fallback: this skill file's path) as a scheduled, non-trial continuation that applies to at most `<n>` jobs, where `<n>` is what remains of the original run's 10.
 3. End with the report.
 
-A run the user starts by hand, and every trial, does not defer. Over either threshold, it reports both windows and asks whether to go ahead.
+A run the user starts by hand, and every trial, does not defer. At or over either threshold, it reports both windows and asks whether to go ahead.
 
 ## Before anything
 
