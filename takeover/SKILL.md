@@ -1,6 +1,6 @@
 ---
 name: takeover
-description: Take over an external pull request and bring it to a ready-to-merge state, with code review, a verification-skill audit and live verification on the way, without auto-merging. Use when the prompt includes "takeover".
+description: Use only when "takeover" is mentioned in prompt.
 ---
 
 # Takeover

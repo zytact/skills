@@ -1,6 +1,6 @@
 ---
 name: full-stop
-description: Take a task from implementation to a filed PR, with code review, a verification-skill audit and live verification on the way, then merge it when the merge gate passes. Use when the prompt includes "full stop".
+description: Use only when "full stop" is mentioned in prompt.
 ---
 
 # Full stop
