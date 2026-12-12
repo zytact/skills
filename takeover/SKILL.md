@@ -30,7 +30,7 @@ Done when the diff is cleared to run, the takeover path and verification skill a
 
 In a stack, every later step covers every layer, and "this branch" means the whole stack.
 
-Bring the full diff up to repository standards (`AGENTS.md`, `CLAUDE.md`, coding conventions). Cut out-of-scope edits, unrelated formatting churn and redundant tests. Trim test bloat down to focused behavior regressions that fail without the fix and pass with it.
+Bring the full diff up to repository standards (`AGENTS.md`, `CLAUDE.md`, coding conventions). Remove out-of-scope edits, unrelated formatting churn and unnecessary tests where present, keeping focused behavior regressions that fail without the fix and pass with it. Leave already-clean code and focused tests alone.
 
 Done when the change solves the PR's goal, matches repo conventions and the project's own checks (typecheck, lint, tests) pass on every branch.
 
@@ -63,8 +63,33 @@ Done when every changed behavior passed live and its evidence exists.
 
 ## 5. Push, update the PR and announce
 
-- **In-place.** Push to the contributor's fork branch. If GitHub rejects the push unexpectedly, fall back to the replacement path with `Co-authored-by` preserved before continuing. Update the PR title (if needed) and body in `file-pr` style: what changed and why, credit to the original author, what the takeover changed, fresh before and after evidence uploaded with `gh`, any contributor evidence labeled as historical and anything not verified on this head. After pushing and updating the body, post a short comment on the PR announcing the takeover and summarizing what you pushed.
-- **Replacement.** Invoke the `file-pr` skill to file the replacement PR with the same attribution, takeover summary and uploaded evidence. In a stack, open every layer's PR with `gh stack submit --auto --open`, then give each one its title and description per `file-pr`, with the evidence on the layer whose change it shows. Once the replacement is open, close the original PR with a comment linking the replacement and summarizing what was kept and what changed.
+- **In-place.** Push to the contributor's fork branch. If GitHub rejects the push unexpectedly, fall back to the replacement path with `Co-authored-by` preserved before continuing. Append a `## Takeover` section to the PR body with what changed during takeover, fresh before and after evidence uploaded with `gh`, and anything not verified on this head. Rewrite the full body in `file-pr` style only if the original description is missing or inaccurate, keeping any contributor evidence labeled as historical. After pushing and updating the body, post the in-place comment below.
+- **Replacement.** Invoke the `file-pr` skill to file the replacement PR with credit to the original author, what changed during takeover, uploaded evidence and anything not verified on this head. In a stack, open every layer's PR with `gh stack submit --auto --open`, then give each one its title and description per `file-pr`, with the evidence on the layer whose change it shows. Once the replacement is open, close the original PR with the replacement comment below.
+
+Use these comment templates verbatim in tone (plain, no emojis, no filler praise; drop bullets that do not apply):
+
+In-place comment:
+
+```markdown
+Taking this over to get it ready to merge. Thanks for the PR, @<author>.
+
+Pushed on top of your commits:
+- Merged `<default-branch>`.
+- <concrete change, one bullet per real edit>
+
+Verified with <checks and live verification summary>.
+```
+
+Replacement closing comment:
+
+```markdown
+Thanks for putting this together, @<author>. <Reason a replacement was needed>, so I opened #<new-pr> with your authorship preserved via `Co-authored-by`.
+
+Changes from this PR:
+- <concrete difference, or "Updated against `<default-branch>` with no behavioral changes.">
+
+Closing this in favor of #<new-pr>.
+```
 
 Done when the PR is pushed, renders its uploaded evidence and the takeover comment is posted.
 
