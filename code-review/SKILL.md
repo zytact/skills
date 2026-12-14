@@ -1,168 +1,71 @@
 ---
 name: code-review
-description: Review changes since a fixed point such as a commit, branch, tag, or merge-base along two separate axes. Standards checks whether the code follows the repo's documented coding standards. Spec checks whether the code matches the originating issue or spec. Run a finder for both axes, verify every finding with adversarial verifier sub-agents, and report the axes separately. Use when the user wants to review a branch, PR, work-in-progress changes, or asks to "review since X".
+description: Review changes since a Git ref along two separate axes (Standards and Spec) via a delegated finder and adversarial verification. Use when asked to review a branch, PR, WIP diff, or "review since X".
 ---
 
-Review the diff between `HEAD` and a fixed point supplied by the user along two axes:
+Review `HEAD` against a user-supplied Git ref along two separate axes: **Standards** (repo coding standards + smell baseline) and **Spec** (originating issue or spec). One finder runs both passes; then you verify every finding adversarially.
 
-- **Standards** checks whether the code follows the repo's documented coding standards.
-- **Spec** checks whether the code implements what the originating issue or spec asked for.
-
-One finder reviews both axes in separate passes. Its findings are then verified.
-
-Review one PR at most 3 times. The limit is per PR, not per task or session, and runs on its branch before the PR was filed count toward it. Every fix-and-review cycle counts as a run. If this would be the fourth run, do not review. Tell the caller the limit is reached, and let it report the fixes made since the last run as unreviewed.
-
+Review one PR at most 3 times total (including pre-PR branch reviews and every fix-and-review cycle). On a 4th run, refuse and tell the caller to report fixes since the last run as unreviewed.
 
 ## Process
 
 ### 1. Pin the fixed point
 
-Use whatever the user supplied as the fixed point. It may be a commit SHA, branch, tag, `main`, `HEAD~5`, or another valid Git ref.
-
-If the user did not provide one, ask for it.
-
-Use this diff:
-
-```sh
-git diff <fixed-point>...HEAD
-```
-
-The three-dot form compares `HEAD` against the merge-base.
-
-Also capture the commits:
-
-```sh
-git log <fixed-point>..HEAD --oneline
-```
-
-Before continuing:
-
-1. Check that the ref resolves with `git rev-parse <fixed-point>`.
-2. Check that the diff is not empty.
-
-Fail here if the ref is invalid or there is nothing to review. Do not leave either problem for the sub-agents to discover.
+Use the user's ref (commit, branch, tag, `main`, `HEAD~5`), or ask if missing. Validate `git rev-parse <ref>`, capture `git diff <ref>...HEAD` (merge-base) and `git log <ref>..HEAD --oneline`, and stop here if the ref is invalid or the diff is empty.
 
 ### 2. Find the spec
 
-Look for the originating spec in this order:
-
-1. Issue references in commit messages such as `#123`, `Closes #45`, or GitLab `!67`. Fetch them using `docs/agents/issue-tracker.md`.
-2. A spec path supplied by the user.
-3. A matching spec under `docs/`, `specs/`, or `.scratch/`, using the branch name or feature as a clue.
-4. If none exists, ask the user where the spec is.
-
-If the user says there is no spec, skip the Spec axis and report `no spec available`.
+Check in order:
+1. Issue refs in commits (`#123`, `Closes #45`, `!67`), fetched via `docs/agents/issue-tracker.md`.
+2. User-supplied spec path.
+3. Matching file under `docs/`, `specs/`, or `.scratch/`.
+4. Ask the user. If none exists, skip Spec and report `no spec available`.
 
 ### 3. Find the standards
 
-Find files in the repo that describe how code should be written, such as `CODING_STANDARDS.md` or `CONTRIBUTING.md`.
+Locate repo standards (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, etc.). Repo rules override the smell baseline below; skip tooling-enforced checks; label baseline smells as heuristics (`possible Feature Envy`), never hard violations.
 
-The Standards review also uses the smell baseline below, even when the repo has no written standards.
-
-Two rules apply:
-
-- **Repo rules win.** If a documented repo standard explicitly allows something the baseline would flag, do not report the smell.
-- **Smells are judgement calls.** Label every smell as a heuristic, such as `possible Feature Envy`. Never report one as a hard violation.
-
-Skip checks that existing tooling already enforces.
-
-Use this baseline against the diff:
-
-- **Mysterious Name.** A function, variable, or type name does not explain what it does or contains. Rename it. If no accurate name is obvious, the design may need work.
-- **Duplicated Code.** The same logic appears in multiple hunks or files. Extract the shared logic and call it from both places.
-- **Feature Envy.** A method works with another object's data more than its own. Consider moving the method to the object whose data it uses.
-- **Data Clumps.** The same group of fields or parameters repeatedly travels together. Consider grouping them into a type.
-- **Primitive Obsession.** A primitive or string represents a domain concept that would benefit from its own type.
-- **Repeated Switches.** The same `switch` or `if` cascade over the same kind of value appears more than once. Consider polymorphism or a shared lookup.
-- **Shotgun Surgery.** One logical change requires edits across many unrelated files. Consider moving the related behavior into one module.
-- **Divergent Change.** One file or module changes for several unrelated reasons. Consider splitting those responsibilities.
-- **Speculative Generality.** The change adds abstractions, parameters, or hooks that the spec does not need. Remove them until a real requirement appears.
-- **Message Chains.** Code contains long navigation chains such as `a.b().c().d()`. Consider hiding the traversal behind a method on the first object.
-- **Middle Man.** A class or function mostly forwards calls elsewhere. Consider removing it and calling the real target directly.
-- **Refused Bequest.** A subclass or implementation ignores or replaces most inherited behavior. Consider composition instead of inheritance.
+Smell baseline:
+- **Mysterious Name:** unclear function, variable, or type name.
+- **Duplicated Code:** same logic repeated across hunks or files.
+- **Feature Envy:** method uses another object's data more than its own.
+- **Data Clumps:** same fields or parameters repeatedly travel together.
+- **Primitive Obsession:** primitive or string standing in for a domain type.
+- **Repeated Switches:** same `switch`/`if` cascade repeated over one value kind.
+- **Shotgun Surgery:** one logical change scattered across unrelated files.
+- **Divergent Change:** one file or module changing for unrelated reasons.
+- **Speculative Generality:** abstractions, parameters, or hooks the spec does not need.
+- **Message Chains:** long traversal chains like `a.b().c().d()`.
+- **Middle Man:** wrapper mostly forwarding calls elsewhere.
+- **Refused Bequest:** subclass ignoring or replacing most inherited behavior.
 
 ### 4. Spawn the finder
 
-Spawn the finder as a T3 Code `delegate_task` child, a new task for each run. Find the provider instance with `orchestrator_capabilities`.
+Spawn a fresh T3 Code `delegate_task` child (check providers via `orchestrator_capabilities`):
+- Until 2026-12-15: Claude Opus 5.5 (`effort: high`, Claude provider); fallback to Gemini 4 Neon (`thought_level: high`, Antigravity) and tell the caller.
+- From 2026-12-15: Gemini 4 Neon (`thought_level: high`, Antigravity); fallback to Claude Opus (`effort: high`, Claude) and tell the caller.
+- If neither is available, stop and tell the caller. Outside T3 Code, use your own sub-agent and say so.
 
-- Until 2026-12-15, use Claude Opus 5.5 with effort `high` through the Claude provider. If it is unavailable, use Gemini 4 Neon with `thought_level` `high` through the Antigravity provider instead, and tell the caller.
-- From 2026-12-15, use Gemini 4 Neon with `thought_level` `high` through the Antigravity provider. If Neon is unavailable, use Claude Opus with effort `high` through the Claude provider instead, and tell the caller.
+Pass: diff command, commit list, repo standards files, the full smell baseline pasted verbatim, and the spec path/contents (or `no spec available`).
 
-If neither is available, stop and tell the caller. Outside T3 Code, run the finder as your own sub-agent and say so.
+Brief:
 
-Give the finder these inputs:
-
-- The full diff command.
-- The commit list.
-- Every standards file found in step 3.
-- The complete smell baseline from step 3. Paste it into the prompt because the sub-agent does not otherwise have access to it.
-- The spec path or fetched spec contents, or `no spec available`.
-
-Use this brief:
-
-> Review the diff along two axes, one full pass each: Standards first, then Spec. Report under `## Standards` and `## Spec` headings.
+> Review the diff in two passes: `## Standards` first, then `## Spec` (under 400 words per axis).
 >
-> **Standards.** Review the diff against the supplied repo standards and smell baseline. For each relevant file or hunk, report:
+> **Standards.** Check every changed file (including CI, scripts, tests, docs) against repo standards and the smell baseline. Report documented violations (citing file and rule) separately from judgement calls (baseline smells with quoted hunks). Repo standards override smells; skip tooling-enforced checks.
 >
-> 1. Every documented standard the diff violates. Cite the standards file and rule.
-> 2. Any baseline smell you find. Name the smell and quote the relevant hunk.
->
-> Review every changed file, including CI workflows, scripts, test harnesses and docs, not only product code.
->
-> Separate hard violations from judgement calls. A documented standards breach may be a hard violation. Baseline smells are always judgement calls. Repo standards override the smell baseline. Skip anything existing tooling already enforces.
->
-> **Spec.** Review the diff against the supplied spec. Report:
->
-> 1. Requirements that are missing or only partially implemented.
-> 2. Behavior added by the diff that the spec did not request.
-> 3. Requirements that appear implemented but whose implementation looks incorrect.
->
-> Quote the relevant spec line for every finding. If no spec is available, write `no spec available` under the heading.
->
-> Stay under 400 words per axis.
+> **Spec.** Report missing/partial requirements, unrequested behavior, and seemingly wrong implementations, quoting the relevant spec line for each. If no spec exists, write `no spec available`.
 
 ### 5. Verify
 
-Do not blindly trust the review. Verify each claim yourself and mark it `confirmed`, `ungrounded` or `refuted`.
-
+Verify every finding adversarially yourself and mark it `confirmed`, `ungrounded`, or `refuted`.
 
 ### 6. Aggregate
 
-Present the reports under these headings:
+Report under separate `## Standards` and `## Spec` headings. Never merge or rerank across axes.
 
-```md
-## Standards
+- **Confirmed:** keep finder wording (minor cleanup only) with verifier evidence.
+- **Ungrounded:** short subsection per axis as open questions stating what could not be established.
+- **Refuted:** one line per axis naming what was dropped and why.
 
-...
-
-## Spec
-
-...
-```
-
-Report `confirmed` findings under their axis, each with its verifier's evidence. Keep the finder's wording verbatim or make only minor cleanup edits.
-
-List `ungrounded` findings in their own short subsection per axis, stated as open questions for the human, with what the verifier could not establish.
-
-Compress `refuted` claims to one line per axis naming what was dropped and why, so the human sees what died in verification.
-
-Do not merge findings from the two axes. Do not rerank them against each other.
-
-Finish with one line containing:
-
-- The number of confirmed findings on each axis.
-- The number of refuted findings.
-- The worst confirmed Standards finding, if there is one.
-- The worst confirmed Spec finding, if there is one.
-
-Do not choose one overall worst finding.
-
-## Why two axes
-
-A change can succeed on one axis and fail on the other.
-
-Code may follow every project standard while implementing the wrong behavior. That is a Standards pass and a Spec fail.
-
-Code may implement the requested behavior correctly while breaking the project's conventions. That is a Spec pass and a Standards fail.
-
-Keeping the reports separate prevents one kind of correctness from hiding problems in the other.
+End with one summary line: confirmed count per axis, refuted count, worst confirmed Standards finding (if any), and worst confirmed Spec finding (if any). Do not pick one overall worst.

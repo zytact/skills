@@ -3,19 +3,17 @@ name: show-me
 description: Use when the user asks to help understand a topic, concisely and visually
 ---
 
-Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.
+Explain the topic visually. Skip preamble, keep prose brief, and pick the smallest view that makes the point clear.
 
-- Show logic or an algorithm as pseudocode:
+- **Logic or algorithm.** Pseudocode:
 
 ```text
 on(save)
-  if content is unchanged
-    return cached result
-  write new content
-  return fresh result
+  if content is unchanged -> return cached
+  write new content; return fresh
 ```
 
-- Show runtime control flow as a call tree:
+- **Runtime control flow.** Call tree:
 
 ```text
 submitForm
@@ -25,7 +23,7 @@ submitForm
   navigateToSession
 ```
 
-- Show UI structure as a component tree, including state and module boundaries that matter:
+- **UI structure.** Component tree with state and module boundaries:
 
 ```tsx
 <SessionPage> (apps/example/src/routes/session.tsx)
@@ -34,54 +32,25 @@ submitForm
     <RunSkillButton> (packages/ui)
 ```
 
-- Show file responsibility or a broad refactor as a shallow file tree:
+- **File roles or refactor.** Shallow file tree:
 
 ```text
 src/
-├── commands/       # parses user actions
-├── sessions/       # owns session state
-└── transport/      # sends API requests
+├── commands/   # parses user actions
+├── sessions/   # owns session state
+└── transport/  # sends API requests
 ```
 
-- Show component interaction, control flow, or data flow with Mermaid:
+- **Interactions or data flow.** Mermaid diagram:
 
 ```mermaid
 sequenceDiagram
-    participant User
-    participant UI
-    participant Daemon
     User->>UI: choose command
-    UI->>Daemon: send expanded prompt
+    UI->>Daemon: expanded prompt
     Daemon-->>UI: stream result
 ```
 
-- Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.
-
-For a component change:
-
-```diff
- <SessionPage>
-   useSessionEvents()
-   <SessionToolbar>
-+    <RunSkillButton />
-   <SessionTimeline>
-+    <SkillResultCard />
-```
-
-For a file-layout change:
-
-```diff
- src/
- ├── commands/
-+│   └── show-me.ts       # expands the slash command
- ├── sessions/
--└── transport.ts
-+└── transport/
-+    ├── client.ts
-+    └── stream.ts
-```
-
-For a call-tree or call-stack change:
+- **Changes to an existing shape.** `diff` matching the topic (component tree, file tree, call tree, or pseudocode):
 
 ```diff
  submitForm
@@ -94,34 +63,7 @@ For a call-tree or call-stack change:
 +    subscribeToEvents
 ```
 
-For a state or control-flow change:
+- **Mostly new or copyable shape.** Show the full block when omitted context hides ownership or order.
+- **Dense UI, layout, or state comparison.** Use `/html-communication` for one focused HTML diagram, infographic, or slide deck (product styling, real data, desktop + mobile), then run `Bash(open link/to/html)`.
 
-```diff
- on(save)
--  write content
-+  if content is unchanged
-+    return cached result
-+  write new content
-+  invalidate cache
-```
-
-- Show the whole block when most of it is new, when omitted context would hide ownership or order, or when the user needs a copyable target shape:
-
-```ts
-function expandSkill(command: string): string {
-  const skillName = command.slice(1)
-  return `use the ${skillName} skill`
-}
-```
-
-- For a visual UI, layout, state comparison, or concept too dense for Mermaid, write one focused HTML file with a diagram, an infographic, or a short slide deck, whichever fits the point. Match the product's colors, type, spacing, and components; use real labels and data; support desktop and mobile. Use the `/html-communication` skill to achieve all this. Then open it for the user:
-
-```
-Bash(open link/to/html)
-```
-
-### guidance
-
-Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
-
-You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
+Place each visual beside the short text it supports. Include only relevant calls, files, props, states, and boundaries. Use one or several views without overwhelming the user.

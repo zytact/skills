@@ -1,13 +1,10 @@
 # Tools
 
-Both CLIs are headless and take one photo per call. On Windows they are not on PATH:
-
+Headless CLIs, one photo per call. Windows paths (not on PATH):
 - `C:\Program Files\LightCraft\lightcraft-cli.exe`
 - `C:\Program Files\ArtCraft\PhotoCraft\photocraft-cli.exe`
 
-Both gain features with each release. `lightcraft-cli controls` lists every slider with its range, and `photocraft-cli commands --json --filter <text>` gives each command's parameters. Check them before saying an effect is impossible.
-
-Write previews to a temp folder, at a 1400 px long edge. View every render before describing it.
+Check current features via `lightcraft-cli controls` and `photocraft-cli commands --json --filter <text>`. Write 1400 px previews to temp; view every render before describing it.
 
 ## LightCraft
 
@@ -15,20 +12,12 @@ Write previews to a temp folder, at a 1400 px long edge. View every render befor
 lightcraft-cli render <in> -o <out> --size 1400 --set light.exposure=-0.15 --set mixer.green.hue=-50
 ```
 
-- It reads HEIC, JPEG and raw. The image viewer cannot read HEIC, so render a preview with no `--set` to see the original.
-- Output format follows the extension. Render `.png` when PhotoCraft runs next, so the photo is JPEG-compressed once.
-- Leave out `--size` for full size.
-- `wb.temp` is absolute Kelvin. 6500 is neutral for a phone photo, higher is warmer.
-- A profile is set through a JSON file: `--settings f.json` with `{"profile":{"id":"lc.mono","amount":100}}`. `lightcraft-cli run --demo profiles.list` lists the ids.
-- Control groups: `light`, `wb`, `color`, `mixer.<colour>.hue|sat|lum`, `grading.shadows|midtones|highlights.hue|sat`, `curve`, `effects`, `grain`, `vignette`, `bw`, `calibration`, `lensBlur`.
-
-Settings that moved a grade the most:
-
-- `mixer.green.hue` far negative turns foliage olive. `mixer.green.lum` negative deepens it.
-- `mixer.blue.sat` near -90 with `mixer.blue.lum` up turns a blue sky cream.
-- `mixer.orange.sat` and `mixer.red.sat` control skin. A warm grade needs them lowered by 10 to 30.
-- `grading.highlights` carries the warmth. `grading.shadows` sets whether shadows go warm or teal.
-- `effects.texture` and `effects.clarity` negative remove the sharp phone-camera look.
+- Reads HEIC, JPEG, raw (viewer cannot open HEIC, so render with no `--set` to see originals).
+- Format follows extension; write `.png` before PhotoCraft to avoid double JPEG compression. Omit `--size` for full size.
+- `wb.temp`: absolute Kelvin (6500 neutral; higher = warmer).
+- Profiles: `--settings f.json` with `{"profile":{"id":"lc.mono","amount":100}}` (`lightcraft-cli run --demo profiles.list`).
+- Groups: `light`, `wb`, `color`, `mixer.<colour>.hue|sat|lum`, `grading.shadows|midtones|highlights.hue|sat`, `curve`, `effects`, `grain`, `vignette`, `bw`, `calibration`, `lensBlur`.
+- Key grade sliders: negative `mixer.green.hue`/`lum` (olive/deep foliage); `mixer.blue.sat` ~-90 + `mixer.blue.lum` up (cream sky); `mixer.orange.sat`/`red.sat` down 10 to 30 on warm grades (skin); `grading.highlights` (warmth), `grading.shadows` (warm/teal); negative `effects.texture`/`clarity` (remove sharp phone look).
 
 ## PhotoCraft
 
@@ -36,13 +25,9 @@ Settings that moved a grade the most:
 photocraft-cli run <in> --cmd <id> --params '<json>' --cmd <id> --params '<json>' --out <out> --quality 92
 ```
 
-- Commands run in order. Each `--params` belongs to the `--cmd` before it.
-- One `--out` per call. Saving `.pcraft` keeps the layers, and `photocraft-cli info <file>` prints the layer tree.
-- `layer.duplicate` leaves the copy selected, so the commands after it change the copy.
-- Blend modes are camelCase: `screen`, `softLight`.
-- To debug an effect layer, run the chain without the blend step and view the layer alone.
+Sequential `--cmd`/`--params` pairs, one `--out` per call. `.pcraft` keeps layers (`photocraft-cli info <file>`). `layer.duplicate` selects the copy. Blend modes are camelCase (`screen`, `softLight`). Omit blend step to debug a layer alone.
 
-### Glow
+### Glow (opacity `0.3`-`0.45`; `softLight` boosts sat/contrast, `screen` washes blacks/skin)
 
 ```
 --cmd layer.duplicate --params '{"name":"glow"}'
@@ -50,8 +35,6 @@ photocraft-cli run <in> --cmd <id> --params '<json>' --cmd <id> --params '<json>
 --cmd layer.setProps --params '{"blend":"softLight","opacity":0.4}'
 --cmd layer.flattenImage
 ```
-
-Opacity 0.3 to 0.45. Soft light raises saturation and contrast. `screen` in its place washes out the blacks and pales skin.
 
 ### Halation
 
@@ -64,12 +47,8 @@ Opacity 0.3 to 0.45. Soft light raises saturation and contrast. `screen` in its 
 --cmd layer.flattenImage
 ```
 
-The four steps isolate the brightest pixels, spread them, boost and tint them red-orange, then add them back.
+Tune first `inBlack` per photo (view layer alone: lights in, sky out). Second levels step is mandatory (blur spreads light thin); use per-channel `outWhite` (`colorize` dims it).
 
-- The first `inBlack` is the cutoff, set per photo. View the layer alone to confirm it holds the light sources and leaves out the sky.
-- The second levels step is required. Blurring spreads the light thin, and without the boost the effect is invisible.
-- The per-channel `outWhite` values tint the layer and keep its brightness. Hue/Saturation with `colorize` dims it.
+## Scaling
 
-## Image size
-
-Blur radii above are for a 1400 px long edge. For the full-size export, multiply each radius by `long edge / 1400`. A 4032 px photo takes a glow radius of 46 and a halation radius of 52. Opacities and levels stay the same.
+Radii above assume 1400 px long edge. For full-size export, multiply radii by `long edge / 1400` (4032 px -> glow 46, halation 52); keep opacities/levels unchanged.

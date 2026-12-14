@@ -2,4 +2,4 @@ interface:
   display_name: "Maintain Verification Skill"
   short_description: "Audit a verification skill against the real app"
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true

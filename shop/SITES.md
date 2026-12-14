@@ -1,14 +1,14 @@
 # Sites
 
-Open each site in the T3 preview browser and read its JSON with `preview_evaluate` and `fetch(..., {credentials: 'include'})` from a tab on that site. That returns structured data in one call, where screenshots and page text lose it. One tab per site: navigating a tab to another site loses the first site's state.
+One tab per site in T3 preview browser (reusing loses state); fetch JSON via `preview_evaluate` with `fetch(..., {credentials: 'include'})`.
 
 ## Myntra
 
-The best site for this. It is the only one that gives garment measurements per size, and it has buyer polls on fit, length and thickness.
+Best source: only site with per-size garment measurements + fit/length/thickness polls.
 
-- **Search.** From a Myntra tab: `/gateway/v2/search/<slug>?rows=50&o=<offset>&sort=popularity`, where `<slug>` is the listing path, such as `men-sweatshirts`. Add `&rf=Price%3A0.0_1000.0_0.0%20TO%201000.0` for a price range. A `rows=1` call returns `filters`, which lists the valid filter ids and values (color, size, neck, fit). Each product has `productId`, `brand`, `productName`, `price`, `mrp`, `rating`, `ratingCount`, `primaryColour`, `sizes` and `inventoryInfo`.
-- **Product, measurements and reviews.** `node scripts/myntra.mjs <id>...` fetches them with plain requests, no browser. Each item has `sizes[]` with `inStock`, `left` and `garment` measurements in inches, plus `polls` and the 12 most helpful `reviews`. The 12 lean positive, so weigh the polls more.
-- **Delivery.** Needs a browser session, since plain requests get a 401. In a Myntra tab, define this once, then call it for each item:
+- **Search.** `/gateway/v2/search/<slug>?rows=50&o=<offset>&sort=popularity` (e.g. `men-sweatshirts`; price `&rf=Price%3A0.0_1000.0_0.0%20TO%201000.0`). `rows=1` exposes `filters` (color, size, neck, fit IDs). Item fields: `productId`, `brand`, `productName`, `price`, `mrp`, `rating`, `ratingCount`, `primaryColour`, `sizes`, `inventoryInfo`.
+- **Details.** `node scripts/myntra.mjs <id>...` (no browser): `sizes[]` (`inStock`, `left`, `garment` inches), `polls`, 12 most helpful `reviews` (lean positive; weight polls higher).
+- **Delivery (browser session required; plain requests 401).** Define once in a Myntra tab:
 
 ```js
 window.deliversTo = async (id, size, pincode) => {
@@ -39,23 +39,22 @@ window.deliversTo = async (id, size, pincode) => {
 
 ## Nykaa Fashion
 
-Plain requests are blocked, so use the browser. Few reviews: most listings have 1-11 ratings and almost no written reviews.
-
-- **Search.** From a Nykaa Fashion tab: `/rest/appapi/V2/categories/products?searchTerm=<term>&PageSize=40&currentPage=1&sort=popularity&filter_format=v2&apiVersion=5`. The response's `filters` gives keys and value ids, passed as `&<key>=<id>,<id>`, such as `instock_size_nykaa_filter`, `fit_filter`, `color_filter`, `neckline_type_filter` and `price_filter=0-1000`. Large combined queries can fail. Keep `PageSize` at 40.
-- **Product.** `/rest/appapi/V3/products/id/<id>` returns `response.product` with `sizeOptions.options` (stock per size), `pdp_sections` (material and details), `review_rating_json`, `productMedia` and `delivery_details`. Size charts are often images. Many measure tight, at 35.5-38 inch chest in S.
+Browser only; thin reviews (1 to 11 ratings, few written).
+- **Search.** `/rest/appapi/V2/categories/products?searchTerm=<term>&PageSize=40&currentPage=1&sort=popularity&filter_format=v2&apiVersion=5`; append `filters` as `&<key>=<id>,<id>` (`instock_size_nykaa_filter`, `fit_filter`, `color_filter`, `neckline_type_filter`, `price_filter=0-1000`). Keep `PageSize=40` (large combined queries fail).
+- **Product.** `/rest/appapi/V3/products/id/<id>` -> `response.product` (`sizeOptions.options`, `pdp_sections`, `review_rating_json`, `productMedia`, `delivery_details`). Charts often images; S runs tight (35.5 to 38" chest).
 
 ## Meesho
 
-Listing pages load and show ratings, but product pages block automated browsers, in normal and incognito profiles. So there's no size chart, stock or delivery check. Seller size charts are often copied or wrong, and many listings share the same stock photos. Use it only when the user asks, or for cheap items where a big review count stands in for the checks, and tell the user to confirm size and pincode at checkout.
+Product pages block automated browsers (no size chart, stock, or delivery check; charts/stock photos unreliable). Use only if asked or for cheap high-review items; have user verify size/pincode at checkout.
 
 ## Bewakoof
 
-Mostly oversized and drop-shoulder cuts, so few items survive the fit filter. Its listing paginates differently from Myntra. Find the filter URL from the page's own requests.
+Mostly oversized/drop-shoulder (few pass fit); get filter/pagination URL from page network requests.
 
 ## Cahoot
 
-Pricier than the rest: sweaters start around ₹1,299 and hoodies around ₹1,499. Check it when the budget allows.
+Pricier (sweaters ~₹1,299+, hoodies ~₹1,499+); check when budget fits.
 
 ## Flipkart and Amazon
 
-Mostly unknown brands with no garment size charts, and review counts that are often low or pooled across unrelated variants. Keep an item only when it has thousands of reviews or a real size chart.
+Mostly unknown brands, no garment charts, low/pooled reviews. Keep only with thousands of reviews or a real chart.

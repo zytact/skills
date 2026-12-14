@@ -74,129 +74,46 @@ components:
     padding: "8px 12px"
 ---
 
-# Design System: Retina Project Explainer
+# Design system: Retina Project Explainer
 
 ## Overview
 
-**Creative North Star: "Orbital Clinical Briefing"**
-
-This system should feel like a research briefing projected onto a black field: calm, exact, and slightly futuristic. The mood is not cinematic chaos. It is controlled atmosphere. The page should give clinicians and collaborators the sense that the work is advanced, but already under discipline.
-
-The design language is sparse and premium. Large white type carries the narrative. Surfaces are few, dark, and quiet. Accent color appears as a faint halo, not a rainbow. Density stays low so the distinction between current evidence and future roadmap remains easy to parse.
-
-This system explicitly rejects the anti-references in `PRODUCT.md`: salesy SaaS landing page, busy dashboard, playful consumer AI site, flashy gradients, infographic clutter, over-carded layouts, and loud promotional copy.
-
-Boxes are not the default grammar. Cards are a fallback, not a design language. When information can be separated by spacing, typography, rules, or sequence, do that first.
-
-**Key Characteristics:**
-- Black-led palette with one cold halo accent
-- Sans-serif typography with surgical spacing and tight hierarchy
-- Tonal depth before visible decoration
-- Sparse composition, long breathing room, few containers
-- Scientific trust over AI spectacle
+**Creative North Star.** "Orbital Clinical Briefing." Sparse, calm, dark research briefing with large white sans-serif type, tonal depth, and one cold halo accent. Separate content with spacing, typography, rules, and sequence before reaching for boxes or cards. Rejects all `PRODUCT.md` anti-references (SaaS landing pages, busy dashboards, playful AI sites, flashy gradients, over-carded layouts, promotional copy).
 
 ## Colors
 
-The palette is nearly monochrome. Its job is to stage clarity, not decorate the page.
-
-### Primary
-- **Cold Halo Blue** (`#7FB2FF`): Reserved for the rare moments that need signal, active states, orbital glows, selected markers, and one focal interaction per viewport.
-
-### Neutral
-- **Void Black** (`#030303`): The dominant page field. Use it for the outer canvas and hero backdrop.
-- **Deep Black** (`#0A0A0A`): Secondary field for soft sectional separation when pure black needs relief.
-- **Low Surface Graphite** (`#111111`): Primary surface color for rare structural panels and anchored sections.
-- **High Surface Graphite** (`#171717`): Elevated surfaces, prompt shells, pills, and layered controls.
-- **Smoke Line** (`#2A2A2A`): Hairline borders, dividers, and quiet structural edges.
-- **High Ink** (`#F5F7FA`): Headings, primary body copy, and all critical labels.
-- **Mid Ink** (`#8C919A`): Secondary copy, metadata, and helper text.
-- **Low Ink** (`#666A73`): De-emphasized annotations only. Never use this for long body copy.
-
-**The One Halo Rule.** `#7FB2FF` is never a second background. It is a signal accent on 10% or less of any screen. Its rarity is the point.
+- **Cold Halo Blue (`#7FB2FF`).** Signal accent only (active states, orbital glows, selected markers, one focal interaction per viewport). **The One Halo Rule.** Never a background; <= 10% of any screen.
+- **Neutrals.** `#030303` outer canvas/hero, `#0A0A0A` secondary section field, `#111111` rare structural panels, `#171717` elevated controls/prompt shells/pills, `#2A2A2A` hairlines/dividers, `#F5F7FA` primary copy/headings, `#8C919A` secondary copy/metadata, `#666A73` de-emphasized annotations only (never body copy).
 
 ## Typography
 
-**Display Font:** `ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`
-**Body Font:** `ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`
-**Label/Mono Font:** None by default. Use the body family for labels.
+Single sans-serif family (`ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif`) for display, body, and labels.
 
-**Character:** Quiet, contemporary, clinical. The typography should feel engineered rather than editorial, with enough warmth in spacing to avoid looking sterile.
+- **Display.** 500, `clamp(3rem, 6vw, 5.5rem)`, 0.96 line-height (hero statements only).
+- **Headline.** 500, `clamp(1.75rem, 3vw, 2.5rem)`, 1.05 (section/diagram titles).
+- **Title.** 500, `1.125rem`, 1.2 (panel titles, short headings).
+- **Body.** 400, `1rem`, 1.72, max measure 65 to 72ch, sentence case.
+- **Label.** 500, `0.875rem`, `0.01em`, sentence case.
 
-### Hierarchy
-- **Display** (500, `clamp(3rem, 6vw, 5.5rem)`, 0.96): Hero statements and one-line claims only.
-- **Headline** (500, `clamp(1.75rem, 3vw, 2.5rem)`, 1.05): Section heads, diagram titles, and major status labels.
-- **Title** (500, `1.125rem`, 1.2): Panel titles, status blocks, and short explanatory headings.
-- **Body** (400, `1rem`, 1.72): Main narrative copy. Cap measure at 65–72ch.
-- **Label** (500, `0.875rem`, 0.01em, sentence case): Metadata, pills, and compact UI labels.
-
-**The Silent Hero Rule.** Hero typography carries scale and spacing, not effects. No serif swaps, no gradient text, no over-tight tracking below `-0.04em`.
+**The Silent Hero Rule.** Rely on scale and spacing only. No serif swaps, gradient text, or tracking tighter than `-0.04em`.
 
 ## Elevation
 
-Depth comes from tonal layering, blur-free softness, and restrained ambient shadow. Surfaces should emerge from black by value shift first, then by a narrow edge, then by a soft shadow. If a panel is already bordered, the shadow stays tight and quiet.
+Layer by tonal value shift first, then narrow edge, then restrained ambient shadow. **The Atmosphere, Not Glass Rule.** Decorative glassmorphism is forbidden; keep shadows tight when bordered.
 
-### Shadow Vocabulary
-- **Ambient Low** (`0 8px 24px rgba(0, 0, 0, 0.22)`): Hover lift for pills, chips, and small controls.
-- **Ambient Mid** (`0 18px 48px rgba(0, 0, 0, 0.34)`): Large prompt shells and hero modules.
-- **Halo Edge** (`0 0 0 1px rgba(255,255,255,0.08)`): Structural edge for dark surfaces when a border is needed without looking boxed.
-
-**The Atmosphere, Not Glass Rule.** Use tonal layering and ambient shadow. Decorative glassmorphism is forbidden.
+- **Ambient Low.** `0 8px 24px rgba(0, 0, 0, 0.22)` (pill/chip/control hover).
+- **Ambient Mid.** `0 18px 48px rgba(0, 0, 0, 0.34)` (prompt shells, hero modules).
+- **Halo Edge.** `0 0 0 1px rgba(255,255,255,0.08)` (quiet dark-surface border).
 
 ## Components
 
-### Buttons
-- **Shape:** Full pill (`999px`) or softly curved pill edges for major calls to action.
-- **Primary:** Dark surface (`#171717`) with high-ink label (`#F5F7FA`), quiet outline (`#2A2A2A`), padding around `12px 20px`.
-- **Hover / Focus:** Border brightens toward `rgba(255,255,255,0.18)`, shadow tightens, halo accent may appear on an icon or focus ring.
-- **Secondary / Ghost:** Same silhouette, less fill, same text contrast. Never louder than the primary action.
+- **Buttons.** Pill (`999px`), `#171717` fill, `#F5F7FA` text, `#2A2A2A` border, `12px 20px` padding. Hover/focus brightens border to `rgba(255,255,255,0.18)`, tightens shadow, optional halo icon/ring. Secondary/ghost keeps same silhouette and contrast, less fill.
+- **Chips.** Pill capsules on `#171717`, `#F5F7FA`/`#8C919A` text, `#2A2A2A` border. Selected uses halo text/ring only, never saturated blue fill.
+- **Panels.** Rare structural grouping only (status, major region, diagram anchor). `18px` radius, `#111111` (or `#171717` elevated), single `#2A2A2A` or `rgba(255,255,255,0.08)` border, `24px` padding (`16px` compact), controlled shadow.
+- **Inputs / Prompt Shell (signature component).** Large dark pill container with muted placeholder and one send/advance affordance; focus sharpens ring, brightens text, adds halo to action. Use copy/opacity shifts over loud error red unless destructive.
+- **Navigation.** Low-contrast sentence-case top bar on black with generous spacing; active state uses contrast or subtle underline (no bright tabs/chrome). Compact utility pills only.
 
-### Chips
-- **Style:** Small full-pill capsules on `#171717` with `#F5F7FA` or `#8C919A` text and a single smoke-line border.
-- **State:** Selected chips may borrow the halo accent in text or ring only. Do not fill chips with saturated blue.
+## Rules and antipatterns
 
-### Panels / Containers
-- **Use Case:** Rare structural grouping only. A panel must earn its presence by clarifying status, separating a major region, or anchoring a diagram. Do not use repeated cards as the page's default layout.
-- **Corner Style:** Gently curved edges (`18px`).
-- **Background:** Mostly `#111111`, with `#171717` reserved for stronger elevation.
-- **Shadow Strategy:** Ambient, not wide. If a border exists, shadow blur stays controlled.
-- **Border:** Single smoke-line edge (`#2A2A2A` or `rgba(255,255,255,0.08)`).
-- **Internal Padding:** `24px` default for large panels, `16px` for compact blocks.
-
-### Inputs / Fields
-- **Style:** Large dark prompt shells with pill geometry, muted placeholder text, and one clear send or advance affordance.
-- **Focus:** The ring sharpens, the text brightens, and the action control gains the halo accent.
-- **Error / Disabled:** Prefer copy and opacity shifts over loud error red unless the state is truly destructive.
-
-### Navigation
-- **Style:** Low-contrast top navigation on black, sentence-case labels, generous spacing, quiet hover brightening.
-- **Active State:** Contrast increase or subtle underline. No bright tabs, no boxed menu chrome.
-- **Language / Utility Controls:** Treat as compact pills, not as separate noisy widgets.
-
-### Signature Component
-- **Prompt Shell:** The hero interaction is a long, dark, rounded container that feels like an invitation to inspect or query the research. It is the one place where the system can feel slightly more tactile than the rest of the page.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** keep the page field in the `#030303` to `#111111` range and let whitespace do the work.
-- **Do** use `#F5F7FA` for primary copy and keep secondary copy at `#8C919A` or brighter on black.
-- **Do** reserve `#7FB2FF` for one focal interaction, one selected state, or one ambient halo per viewport.
-- **Do** keep long-form explanatory copy within 65–72ch and sentence case.
-- **Do** separate implemented evidence from roadmap with hierarchy, pacing, and grouping before adding any extra color.
-- **Do** prefer rhythm, rules, diagram flow, and type hierarchy before reaching for another box.
-
-### Don't:
-- **Don't** make this feel like a salesy SaaS landing page.
-- **Don't** make this feel like a busy dashboard.
-- **Don't** make this feel like a playful consumer AI site.
-- **Don't** use flashy gradients, infographic clutter, over-carded layouts, or loud promotional copy.
-- **Don't** use cards as the default answer. Repeated card grids, metric-card walls, and feature-card rows are boring here and immediately push the page toward generic SaaS/dashboard language.
-- **Don't** trap every fact in its own boxed module; that kills pacing and makes the explainer feel congested.
-- **Don't** use serif hero type, repeating grid overlays, rainbow cohort color systems, or metric-card walls as the page's main grammar.
-- **Don't** pair a visible border with a giant decorative shadow or blur-heavy glass treatment.
-
-## Antipatterns
-- Repeated equal-weight cards for every section.
-- Nested panels inside panels when spacing and a rule would do.
-- KPI tiles presented like a SaaS dashboard.
-- Roadmap and implemented work rendered with the same container weight, same glow, or same visual certainty.
+- Keep canvas in `#030303` to `#111111`; keep secondary text >= `#8C919A` on black; separate shipped evidence from roadmap via hierarchy, pacing, and grouping before color.
+- Never use repeated card grids, metric-card/KPI walls, feature-card rows, nested panels where spacing and a rule suffice, serif hero type, grid overlays, rainbow palettes, heavy blur/glass, or identical container weight/glow for roadmap and implemented work.
