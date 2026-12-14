@@ -18,6 +18,6 @@ One Node script with `marked` as its only dependency (`.site/package.json`), pro
 - **Obsidian syntax:** folded callouts (`[!question]-`) become `<details>`, other callouts become styled blocks, and `[[wiki-links]]` become in-page anchors.
 - **Mermaid and LaTeX** render on the page, through `mermaid` and `katex` loaded from a CDN.
 - **Exercises** are inlined, each in its own `<iframe srcdoc>`, so their scripts and styles stay isolated.
-- **Themes:** light and dark through `prefers-color-scheme`.
+- **Design:** load the `html-communication` skill and follow its design rules: visual design, visualizations, the T3 Chat theme in light and dark through `prefers-color-scheme`, and a creation timestamp. Keep the page at `.site/<vault-name>.html` instead of `.htmls/`, and upload it through step 3 above.
 
 When the vault gains a kind of content the builder does not handle, extend the builder rather than patching the built page.
