@@ -42,8 +42,7 @@ Smell baseline:
 ### 4. Spawn the finder
 
 Spawn a fresh T3 Code `delegate_task` child (check providers via `orchestrator_capabilities`):
-- Until 2026-12-15: Claude Opus 5.5 (`effort: high`, Claude provider); fallback to Gemini 4 Neon (`thought_level: high`, Antigravity) and tell the caller.
-- From 2026-12-15: Gemini 4 Neon (`thought_level: high`, Antigravity); fallback to Claude Opus (`effort: high`, Claude) and tell the caller.
+- Use Gemini 4 Neon (`thought_level: high`, Antigravity); fallback to Claude Opus (`effort: high`, Claude) and tell the caller.
 - If neither is available, stop and tell the caller. Outside T3 Code, use your own sub-agent and say so.
 
 Pass: diff command, commit list, repo standards files, the full smell baseline pasted verbatim, and the spec path/contents (or `no spec available`).
