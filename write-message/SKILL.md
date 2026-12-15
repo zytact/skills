@@ -28,11 +28,14 @@ description: Draft or rewrite emails, DMs, and cold outreach in a plain human vo
 - **Justifying second sentences.** Do not add a follow-up sentence explaining why a reasonable plan makes sense. Collapse it into one clause or delete it.
   - BAD: `Waiting until early January works well for us. That will give us time to make real progress so we have early results to walk through together.`
   - GOOD: `For a call, doing it after the break works well for us, once we have some progress to share.`
+- **Resume-bullet phrasing and forced bridges.** Do not paste resume descriptions into a message or manufacture an awkward link to the company ("caught my eye", "stood out because I already quantify myself"). Explain what you built the way you would say it out loud to another engineer, keeping only the one or two details that matter here.
+  - BAD: `REVER caught my eye because returns sit right next to a problem I've already worked on. I built InvenTrack, a multi-tenant inventory platform with automated reorder triggers and dynamic pricing rules in one PostgreSQL schema.`
+  - GOOD: `I built an inventory app called InvenTrack that handles automated reorders and pricing rules in Postgres, so working on returns feels like a close fit.`
 
 ## Cold outreach and follow-ups
 
-- Open with why you are writing to this specific person, not a generic compliment or "I hope this email finds you well".
-- End with one concrete, low-friction ask instead of multiple options or "let me know your thoughts".
+- Open with why you are writing to this specific person, not a generic compliment, "I hope this email finds you well", or your school and graduation line.
+- End cold enquiries and networking messages with one concrete, low-friction ask instead of multiple options or "let me know your thoughts". Skip the closing ask on job applications, where applying is the ask.
 - Keep follow-ups to two or three lines and skip "just bumping this to the top of your inbox".
 
 ## Final pass
