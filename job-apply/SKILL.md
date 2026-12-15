@@ -156,7 +156,7 @@ Draft unsent for user approval: every YC founder message, every email applicatio
 
 YC needs only the founder message (profile holds resume): skip variant build/upload, close dialog unsent. Forms: fill rest unsent.
 
-Write 4 to 6 sentences (~80 to 120 words), listing asks first: who user is (`resume.yaml`), one concrete reason for this company tied to user's work (no generic lines), most relevant connected project, start date plus relocation/visa if on-site. For form answers, answer the question asked using the same facts. Use only `resume.yaml`/`answers.md` facts; match `~/.config/is-dl/voice.md` if present (framing/beliefs only, no new claims).
+Read `~/.agents/skills/write-message/SKILL.md` before drafting. Write 4 to 6 sentences (~80 to 120 words), listing asks first: open with why this role or company fits, explain the most relevant project in plain speech rather than resume bullets, and group school/graduation, start date, and relocation/visa together at the end. For form answers, answer the question asked using the same facts. Use only `resume.yaml` and `answers.md` facts; make no new claims.
 
 #### Email drafts
 
