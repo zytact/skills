@@ -1,6 +1,6 @@
 ---
 name: stop-suspend
-description: Use stop suspend. Use only when stop suspend is mentioned in the prompt.
+description: Use only when stop suspend is mentioned in the prompt.
 ---
 
 # Stop suspend
