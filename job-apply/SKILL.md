@@ -1,6 +1,6 @@
 ---
 name: job-apply
-description: Find internships and entry-level jobs with is-dl and apply in Helium with tailored resumes, answer-bank fills, and is-dl logging. Use when asked to apply to jobs or on scheduled runs.
+description: Find internships and entry-level jobs with is-dl and apply in the user's browser with tailored resumes, answer-bank fills, and is-dl logging. Use when asked to apply to jobs or on scheduled runs.
 disable-model-invocation: true
 ---
 
@@ -8,11 +8,11 @@ disable-model-invocation: true
 
 Find fresh listings with `is-dl`, apply to up to 10, and log each. Involve the user only for draft approvals or missing facts.
 
-Read `~/.agents/skills/is-dl/SKILL.md` and `~/.agents/skills/helium/SKILL.md` first. All `is-dl` rules hold (especially: only select resume bullets, never add sentences), except you submit and log instead of waiting for a human unless this is a trial.
+Read `~/.agents/skills/is-dl/SKILL.md` and `~/.agents/skills/browse/SKILL.md` first. All `is-dl` rules hold (especially: only select resume bullets, never add sentences), except you submit and log instead of waiting for a human unless this is a trial.
 
 ## Browser
 
-Drive Helium via `browse`, grouping all run tabs under `--group=job-apply` and passing `--tab=<id>` to follow-up calls. LinkedIn descriptions load late: wait ~6s after `navigate`, click `… more` if shown, then `snapshot --within=body`.
+Drive the browser via `browse`, grouping all run tabs under `--group=job-apply` and passing `--tab=<id>` to follow-up calls. LinkedIn descriptions load late: wait ~6s after `navigate`, click `… more` if shown, then `snapshot --within=body`.
 
 ## First run on a machine
 
@@ -20,7 +20,7 @@ Set up any missing private files before continuing.
 
 - **`~/.config/is-dl/answers.md`.** Copy `references/answers-template.md` there. Ask all `<placeholder>`s in one message, fill in the user's words, and leave "Learned answers" empty. Pull existing facts (degree, graduation) from `resume.yaml` to confirm only. Never commit this file; verify git ignores it if `~/.config/is-dl` is tracked.
 - **`$APPLICANT_PHONE`.** Ask with country code, add `export APPLICANT_PHONE=<number>` to `~/.secrets` (create if missing), and ensure `. "$HOME/.secrets"` runs in `~/.zshenv` and the Windows PowerShell profile. Store nowhere else.
-- **Helium.** Confirm `browse status` is connected. User signs in to LinkedIn, Gmail, Wellfound, and workatastartup.com.
+- **Browser.** Confirm `browse status` is connected. User signs in to LinkedIn, Gmail, Wellfound, and workatastartup.com.
 - **is-dl.** Run `is-dl doctor`. If `~/.config/is-dl/resume/resume.yaml` is missing, stop and ask for it.
 
 ## Usage gate
@@ -43,7 +43,7 @@ Manual runs and trials never defer; if >= threshold, report both windows and ask
 1. Scheduled runs: run Usage gate first; stop if tripped.
 2. `is-dl doctor --json` (uses its own LinkedIn browser/session). Exit 3 = expired: skip all LinkedIn searches and tell the user to run `is-dl login`. Never ask for credentials.
 3. Read `~/.config/is-dl/answers.md` and `$APPLICANT_PHONE`; run First run setup if missing.
-4. Check Helium before searches: `browse status` (silent > 30s but `browse tabs` replies = connected). If disconnected, stop and report `nextStep`. Navigate `https://www.linkedin.com/feed/ --group=job-apply`, `snapshot`, close tab. Must show feed, not "Sign in"/"Join now". If signed out, still run all searches, apply only to non-LinkedIn jobs, leave LinkedIn jobs `queued`, and ask user to sign in.
+4. Check the browser before searches: `browse status` (silent > 30s but `browse tabs` replies = connected). If disconnected, stop and report `nextStep`. Navigate `https://www.linkedin.com/feed/ --group=job-apply`, `snapshot`, close tab. Must show feed, not "Sign in"/"Join now". If signed out, still run all searches, apply only to non-LinkedIn jobs, leave LinkedIn jobs `queued`, and ask user to sign in.
 5. Run Find searches. Open no browser page while a LinkedIn search runs.
 
 ## Find
@@ -55,7 +55,7 @@ is-dl search -k "<role>" --source linkedin -l "<location>" --remote-only \
 
 Run each search in the background with a 2-hour timeout (50 listings can take 50 min; 30-min default kills it) and read its output file.
 
-LinkedIn has no worldwide filter (`-l Worldwide` falls back to account country). Search `India`, `United States`, `Europe` serially, extra roles included (concurrent runs share the account and time out; open no LinkedIn page in Helium during searches).
+LinkedIn has no worldwide filter (`-l Worldwide` falls back to account country). Search `India`, `United States`, `Europe` serially, extra roles included (concurrent runs share the account and time out; open no LinkedIn page in the browser during searches).
 
 On navigation or job-list timeout, retry once with `--timeout 60000`, then skip and report that location. Never retry a 3rd time, or exit 3 or 4. Exit 3 stops further LinkedIn searches; tell the user to run `is-dl login`.
 
@@ -94,11 +94,11 @@ Fewer than 10 kept listings is fine; never pad.
 
 After all LinkedIn searches finish:
 
-1. Re-check LinkedIn in Helium (Before anything step 4).
+1. Re-check LinkedIn in the browser (Before anything step 4).
 2. Read `~/.local/state/job-apply/pending.json`. Apply first to `queued` and user-answered `stopped` entries (count toward 10). Leave `drafted` for the user; never resubmit `interrupted`.
 3. After the last application, check remaining `pending.json` entries for closed listings.
 
-LinkedIn rate-limits or signs out Helium (sometimes 429) on rapid opens or Easy Apply. Open LinkedIn pages only when needed, waiting 15 to 20s between opens. If signed out mid-run ("We couldn't submit your application" or sign-in form), skip remaining LinkedIn jobs (including external-apply links, which need login), leave them `queued`, finish non-LinkedIn jobs (YC, Wellfound, email), and tell the user to sign in.
+LinkedIn rate-limits or signs out the browser (sometimes 429) on rapid opens or Easy Apply. Open LinkedIn pages only when needed, waiting 15 to 20s between opens. If signed out mid-run ("We couldn't submit your application" or sign-in form), skip remaining LinkedIn jobs (including external-apply links, which need login), leave them `queued`, finish non-LinkedIn jobs (YC, Wellfound, email), and tell the user to sign in.
 
 ### Closed listings
 
@@ -110,14 +110,14 @@ Process kept listings one at a time.
 
 1. **Variant.** Add `<company>-<role>` to `variants.yaml` (copy existing block; change only `headline`, `lead`, `drop`). Build with `is-dl resume build --variant <name> --json` and take output PDF path; fix overflow by dropping bullets per `is-dl`.
 2. **Open.** `browse navigate <url> --group=job-apply` and `snapshot`; handle closed listings. For YC, open `https://www.workatastartup.com/jobs/<jobId>` (`applyUrl` hits the profile wizard). LinkedIn Apply pointing to `ycombinator.com`/`workatastartup.com` is a YC job: fetch `https://www.ycombinator.com/companies/<slug>` (`data-page` JSON `jobPostings`) for `id` -> `jobId`, set `source` to `ycombinator` (reject if absent).
-3. **Enter apply flow.** Click Easy Apply or Apply. External sites allowed without new accounts (already-signed-in sites like Google Forms are fine). Google sign-in (e.g. Google Careers) must use `resume.yaml`'s contact email only; stop if absent in Helium. Append `?authuser=<email>` to Google Forms URLs. If the employer's site differs from the board on location, pay, or hours, employer site wins; re-judge and reject if needed. Email-only listings -> Email drafts.
+3. **Enter apply flow.** Click Easy Apply or Apply. External sites allowed without new accounts (already-signed-in sites like Google Forms are fine). Google sign-in (e.g. Google Careers) must use `resume.yaml`'s contact email only; stop if absent in the browser. Append `?authuser=<email>` to Google Forms URLs. If the employer's site differs from the board on location, pay, or hours, employer site wins; re-judge and reject if needed. Email-only listings -> Email drafts.
    - **YC.** Signed-in shows user's name beside "My profile"; if "Sign in", stop all YC jobs and ask user to sign in to workatastartup.com. Snapshots miss Apply; click `a` with exact text `Apply` via `eval`. Dialog takes >= 50-char founder message. On qualifications warning, re-check keep rules and continue if passing. Never click Send (Drafts).
    - **Wellfound.** If `Log In` and `Sign Up` show, stop all Wellfound jobs and ask user to sign in.
    - **Easy Apply.** If no dialog opens immediately, wait 3s and snapshot before clicking again (second click closes it and prompts "Save this application?"; pick Discard and restart).
 4. **Fill.**
    - Copy facts verbatim from `answers.md` (overrides `resume.yaml` in forms; never edit `resume.yaml`). Never round, stretch, or guess.
    - `$APPLICANT_PHONE` starts with `+91`; with a separate country code field, pick India and omit `+91`.
-   - Upload built PDF from `%TEMP%` per `helium`. On LinkedIn, click "Upload resume" first, `upload`, snapshot to verify new radio is selected. For sites creating file inputs on click (native picker), override `HTMLInputElement.prototype.click` via `eval` to append input to DOM, click upload via `eval`, then `upload`. For Google Forms (`docs.google.com/picker` iframe), set hidden `input[type=file]` via `DataTransfer` created inside that iframe.
+   - Upload built PDF from `%TEMP%` per `browse`. On LinkedIn, click "Upload resume" first, `upload`, snapshot to verify new radio is selected. For sites creating file inputs on click (native picker), override `HTMLInputElement.prototype.click` via `eval` to append input to DOM, click upload via `eval`, then `upload`. For Google Forms (`docs.google.com/picker` iframe), set hidden `input[type=file]` via `DataTransfer` created inside that iframe.
    - LinkedIn Easy Apply snapshots truncate at 80 items (past resumes); read fields via `eval` on `dialog[open]`. Yes/No radios have empty `<label>`s; read parent element.
    - Reject job if site upload/submit errors twice.
    - Skill years come only from resume (coursework/personal projects < 1 yr; number-only fields take whole completed years -> `0`). Overwrite LinkedIn prefills.

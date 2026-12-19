@@ -1,5 +1,0 @@
-interface:
-  display_name: "Helium"
-  short_description: "Drive the user's real Helium browser through the browse CLI"
-policy:
-  allow_implicit_invocation: true

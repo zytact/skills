@@ -1,11 +1,16 @@
 ---
-name: helium
-description: Drive Helium via the browse CLI (OpenCode Browse). Prefer T3 preview_* first; use when preview is absent/insufficient or a task needs existing logins, real browser state, or human handoff.
+name: browse
+description: Drive the user's real browser (Ardia) via the browse CLI (OpenCode Browse). Prefer T3 preview_* first; use when preview is absent/insufficient or a task needs existing logins, real browser state, or human handoff.
 ---
 
-# Helium
+# Browse
 
-`browse` drives the user's Helium browser via the OpenCode Browse extension and Windows relay (`http://127.0.0.1:19988`). Tabs open in collapsed background groups without stealing focus.
+`browse` drives the user's real browser via the OpenCode Browse extension and Windows relay (`http://127.0.0.1:19988`). Tabs open in collapsed background groups without stealing focus.
+
+## Browsers
+
+- **Ardia** is the default and preferred browser. It is Helium-based (Chromium), installed at `C:\Users\arnab\AppData\Local\Programs\Ardia\Ardia.exe`. Because it is Helium-based, browse labels it `helium-this-computer-2` ("Helium on this computer"). That id is Ardia.
+- **Helium** (`helium-this-computer`) is the old browser, still paired. Use it only when the user names it, via `navigate --browser=helium-this-computer`.
 
 Run `browse status` if unsure of connection; if disconnected/unpaired, stop and report `nextStep` (do not retry).
 

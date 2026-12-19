@@ -1,0 +1,5 @@
+interface:
+  display_name: "Browse"
+  short_description: "Drive the user's real browser (Ardia) through the browse CLI"
+policy:
+  allow_implicit_invocation: true
