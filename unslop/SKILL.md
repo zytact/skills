@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Use only when "unslop" is in the prompt.
+description: Only use when 'unslop' is mentioned in prompt
 ---
 
 # Unslop
