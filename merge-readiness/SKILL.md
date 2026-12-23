@@ -7,7 +7,7 @@ description: Assess whether a branch or PR is ready to merge by proving safety b
 
 Judge how safe a branch or PR is to merge, beyond green checks. Isolate the core facts safety depends on, prove them by running real code, and surface reversibility, verification gaps, and unreviewed changes.
 
-Check normalized `git remote get-url origin` (`host/org/repo`, stripping scheme, `git@`, `:`, `.git`) against `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/work.json` (`orgs`, `repos`). In a work repo, stay on the active provider with no cross-provider fan-out unless the user asks.
+Check normalized `git remote get-url origin` (strip scheme, `git@`, and `.git`, replace `:` with `/` to get `host/org/repo`) against `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/work.json` (`orgs` as `host/org`, `repos` as `host/org/repo`). In a work repo, stay on the active provider with no cross-provider fan-out unless the user asks.
 
 ## Evidence ladder
 

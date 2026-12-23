@@ -19,7 +19,7 @@ Edit only the verification skill directory (`SKILL.md`, `features/`, owned scrip
 
 ## Pass
 
-0. **Locate.** Find the verification skill with launch/drive sections and a feature map: check project-local `.agents/skills/verify-*/` and `.claude/skills/verify-*/`, and check `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-*/` (from normalized `git remote get-url origin`). Multiple: ask. None: stop and point to `/create-verification-skill`.
+0. **Locate.** Find the verification skill with launch/drive sections and a feature map: check project-local `.agents/skills/verify-*/` and `.claude/skills/verify-*/` (same-named copies across both dirs count as one skill), and check `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-*/` (normalize `git remote get-url origin` by stripping scheme, `git@`, and `.git`, replacing `:` with `/`, and dropping `host`). Multiple distinct skills: ask. None: stop and point to `/create-verification-skill`.
 1. **Index hygiene.** Reconcile feature map README with sibling files; fix missing, extra, duplicate, or dead entries (no generated inventory).
 2. **Machine route.** Browser/desktop skills only. If `Machines` omits your OS (Linux/WSL), build the route before the live pass (WSL: [`../create-verification-skill/references/wsl.md`](../create-verification-skill/references/wsl.md)), preserving existing routes. List it in `Machines` only after live proof.
 3. **Source read.** Per feature file (no driving/editing): summary, source entry points, likely drift with citations (or none), one concise live recipe.

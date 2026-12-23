@@ -41,7 +41,7 @@ Smell baseline:
 
 ### 4. Spawn the finder
 
-Check normalized `git remote get-url origin` (`host/org/repo`, stripping scheme, `git@`, `:`, `.git`) against `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/work.json` (`orgs`, `repos`):
+Check normalized `git remote get-url origin` (strip scheme, `git@`, and `.git`, replace `:` with `/` to get `host/org/repo`) against `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/work.json` (`orgs` as `host/org`, `repos` as `host/org/repo`):
 - **Work repo** (unless the user explicitly asks for another model): stay on the active provider (spawn a native subagent or `delegate_task` on the current provider instance; never delegate to Antigravity or another provider).
 - **Personal repo** (or missing `work.json`): spawn a fresh T3 Code `delegate_task` child (check providers via `orchestrator_capabilities`) using Gemini 4 Neon (`thought_level: high`, Antigravity), falling back to Claude Opus (`effort: high`, Claude) and telling the caller. If neither is available, stop and tell the caller. Outside T3 Code, use your own sub-agent and say so.
 

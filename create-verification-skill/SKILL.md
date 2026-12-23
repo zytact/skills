@@ -7,9 +7,9 @@ description: Generate a project-local verification skill that drives an app like
 
 Generate a verification skill that launches the app, drives it like a user, and captures proof. Write for a cold agent mid-task, not a human.
 
-Check normalized `git remote get-url origin` (`host/org/repo`, stripping scheme, `git@`, `:`, `.git`) against `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/work.json` (`orgs`, `repos`):
+Check normalized `git remote get-url origin` (strip scheme, `git@`, and `.git`, replace `:` with `/` to get `host/org/repo`) against `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/work.json` (`orgs` as `host/org`, `repos` as `host/org/repo`):
 - **Personal repo** (or missing `work.json`): write `.agents/skills/verify-<app>/` and `.claude/skills/verify-<app>/` inside the repo.
-- **Work repo:** write only to `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-<app>/` (never inside the repo, never touch `.gitignore`).
+- **Work repo:** write only to `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-<app>/` (dropping `host`; never inside the repo, never touch `.gitignore`).
 
 ## 1. Interview the repo
 

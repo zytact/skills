@@ -9,17 +9,17 @@ Take a task from code to a merge-ready PR (single or stack): implement, review, 
 
 ## Work-repo mode
 
-Normalize `git remote get-url origin` to `host/org/repo` (strip scheme, `git@`, `:`, `.git`) and check `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/work.json` (`orgs`, `repos`). If matched (work mode):
+Normalize `git remote get-url origin` (strip scheme, `git@`, and `.git`, replace `:` with `/` to get `host/org/repo`) and check `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/work.json` (`orgs` as `host/org`, `repos` as `host/org/repo`). If matched (work mode):
 - Stay on the current provider for steps 2, 4, and 5 (no cross-provider delegation to Antigravity or OpenCode unless the user explicitly asks).
-- Store and read verification skills under `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-*/`; never commit them.
+- Store and read verification skills under `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-*/` (dropping `host`); never commit them.
 - Pause before step 6 (File PR): embed before/after videos, draft PR title and body (including `## Merge readiness`), and risk verdict in chat, and wait for user approval before filing (or accept a user-filed PR number to watch).
 - Step 8 reports pre-existing issues to the user instead of filing them.
 
-On personal repos, run step 4 in a fresh T3 Code `delegate_task` child on DeepSeek V4.1 Flash Free via OpenCode (`orchestrator_capabilities` for model ID/options); outside T3 or if unavailable, run it yourself and note it in the report.
+Run step 4 in a fresh child: on personal repos, a T3 Code `delegate_task` child on DeepSeek V4.1 Flash Free via OpenCode (`orchestrator_capabilities` for model ID/options); in work mode, a fresh child on the active provider. Outside T3 or if unavailable, run it yourself and note it in the report.
 
 ## 0. Locate verification skill
 
-Find the verification skill (`.agents/skills/verify-*/` or `.claude/skills/verify-*/` on personal repos; `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-*/` in work mode, with launch/drive and feature map). Multiple: ask which. None: stop and ask whether to run `/create-verification-skill` first or ship without live verification. If user-visible, capture "before" video (`.mp4` for interactive flows, screenshot for static changes) now.
+Find the verification skill (`.agents/skills/verify-*/` or `.claude/skills/verify-*/` on personal repos, treating same-named copies across both dirs as one skill; `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-*/` in work mode, with launch/drive and feature map). Multiple distinct skills: ask which. None: stop and ask whether to run `/create-verification-skill` first or ship without live verification. If user-visible, capture "before" video (`.mp4` for interactive flows, screenshot for static changes) now.
 
 ## 1. Implement
 
