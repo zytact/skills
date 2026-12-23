@@ -41,9 +41,9 @@ Smell baseline:
 
 ### 4. Spawn the finder
 
-Spawn a fresh T3 Code `delegate_task` child (check providers via `orchestrator_capabilities`):
-- Use Gemini 4 Neon (`thought_level: high`, Antigravity); fallback to Claude Opus (`effort: high`, Claude) and tell the caller.
-- If neither is available, stop and tell the caller. Outside T3 Code, use your own sub-agent and say so.
+Check normalized `git remote get-url origin` (`host/org/repo`, stripping scheme, `git@`, `:`, `.git`) against `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/work.json` (`orgs`, `repos`):
+- **Work repo** (unless the user explicitly asks for another model): stay on the active provider (spawn a native subagent or `delegate_task` on the current provider instance; never delegate to Antigravity or another provider).
+- **Personal repo** (or missing `work.json`): spawn a fresh T3 Code `delegate_task` child (check providers via `orchestrator_capabilities`) using Gemini 4 Neon (`thought_level: high`, Antigravity), falling back to Claude Opus (`effort: high`, Claude) and telling the caller. If neither is available, stop and tell the caller. Outside T3 Code, use your own sub-agent and say so.
 
 Pass: diff command, commit list, repo standards files, the full smell baseline pasted verbatim, and the spec path/contents (or `no spec available`).
 

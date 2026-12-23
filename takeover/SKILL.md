@@ -91,7 +91,8 @@ Done when pushed, evidence renders, and comment is posted.
 Read `gh pr checks` and `gh pr view --comments` first; act immediately if CI already finished. Call `watch_pull_request` on open PRs and end turn (outside T3 Code, `gh pr checks --watch`, then read comments). Review bots are those on recent merged PRs (CodeRabbit, Copilot, Greptile); with no CI and no bots, go straight to the gate.
 
 On each wake, re-read checks and comments:
-- Failed check, conflict, or review comment: fix, run step 2, push (or reply with reason), resolve thread, keep watching, end turn.
+- Human reviewer comment: never auto-reply, auto-push, or resolve the thread. Wake the user with a summary and proposed fix or reply, keeping watch on until they decide.
+- Failed check, conflict, or bot review comment: fix, run step 2, push (or reply to bot with reason), resolve bot thread, keep watching, end turn.
 - Pending checks or missing bot review on latest push: end turn.
 - Otherwise evaluate the ready gate: all checks green (or step 1 local checks if no CI), all repo review bots reviewed latest push, all confirmed findings fixed or convincingly justified with no unreviewed fixes, step 4 passed live, zero unresolved comments, final full-diff read looks ready.
 

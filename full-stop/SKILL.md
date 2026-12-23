@@ -5,13 +5,21 @@ description: Use only when "full stop" is mentioned in prompt.
 
 # Full stop
 
-Take a task from code to merged PRs (single or stack): implement, review, prove live, file, and merge if the gate passes. Advance only when each step finishes.
+Take a task from code to a merge-ready PR (single or stack): implement, review, prove live with video, assess merge readiness, file, and watch until ready. Never auto-merge. Advance only when each step finishes.
 
-Run step 4 in a fresh T3 Code `delegate_task` child on DeepSeek V4.1 Flash Free via OpenCode (`orchestrator_capabilities` for model ID/options). Outside T3 or if unavailable, run it yourself and note it in the report.
+## Work-repo mode
+
+Normalize `git remote get-url origin` to `host/org/repo` (strip scheme, `git@`, `:`, `.git`) and check `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/work.json` (`orgs`, `repos`). If matched (work mode):
+- Stay on the current provider for steps 2, 4, and 5 (no cross-provider delegation to Antigravity or OpenCode unless the user explicitly asks).
+- Store and read verification skills under `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-*/`; never commit them.
+- Pause before step 6 (File PR): embed before/after videos, draft PR title and body (including `## Merge readiness`), and risk verdict in chat, and wait for user approval before filing (or accept a user-filed PR number to watch).
+- Step 8 reports pre-existing issues to the user instead of filing them.
+
+On personal repos, run step 4 in a fresh T3 Code `delegate_task` child on DeepSeek V4.1 Flash Free via OpenCode (`orchestrator_capabilities` for model ID/options); outside T3 or if unavailable, run it yourself and note it in the report.
 
 ## 0. Locate verification skill
 
-Find the project-local verification skill (`.agents/skills/verify-*/` or `.claude/skills/verify-*/`, with launch/drive and feature map). Multiple: ask which. None: stop and ask whether to run `/create-verification-skill` first or ship without live verification. If user-visible, capture "before" evidence now.
+Find the verification skill (`.agents/skills/verify-*/` or `.claude/skills/verify-*/` on personal repos; `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-*/` in work mode, with launch/drive and feature map). Multiple: ask which. None: stop and ask whether to run `/create-verification-skill` first or ship without live verification. If user-visible, capture "before" video (`.mp4` for interactive flows, screenshot for static changes) now.
 
 ## 1. Implement
 
@@ -19,49 +27,56 @@ If the diff will exceed ~600 lines and splits into standalone parts, create a st
 
 ## 2. Review
 
-Run `code-review` yourself (uses its own finder models) against the default-branch merge-base (stack: each layer against the layer below). Fix every confirmed finding or record why it stays.
+Run `code-review` yourself against the default-branch merge-base (stack: each layer against the layer below). Fix every confirmed finding or record why it stays.
 
-Max 3 `code-review` runs per PR total (including pre-PR). After 3, later fixes (steps 3, 4, 6) skip review and are reported as unreviewed.
+Max 3 `code-review` runs per PR total (including pre-PR). After 3, later fixes (steps 3, 4, 7) skip review and are reported as unreviewed.
 
 ## 3. Maintain verification skill
 
 Invoke `maintain-verification-skill` against step 0's skill with overrides:
 - Scope source read, live pass, and missing-surface sweep to added/changed features (add new ones; index hygiene still covers the whole map).
 - `clean`/`changed` require source and live coverage of all in-scope features (`blocked` stops the ship; report blocker).
-- Commit fixes as their own commit on this branch (no separate PR).
-- Branch-caused product gap: fix and rerun step 2. Pre-existing: step 7.
+- Personal repos: commit fixes as their own commit on this branch (no separate PR). Work mode: update in place without committing.
+- Branch-caused product gap: fix and rerun step 2. Pre-existing: step 8.
 
 ## 4. Verify
 
-Have the step 4 child drive every changed behavior like a user via the refreshed skill and save "after" evidence (pass skill path, behaviors, evidence path). Inspect the evidence yourself before trusting a pass. Failures are bugs: fix, rerun step 2, re-drive.
+Have the step 4 child drive every changed behavior like a user via the refreshed skill and save "after" evidence (pass skill path, behaviors, evidence path). Capture short `.mp4` videos for interactive/stateful flows and screenshots for static states. Inspect the evidence yourself before trusting a pass. Failures are bugs: fix, rerun step 2, re-drive.
 
-## 5. File PR
+## 5. Merge readiness
 
-Invoke `file-pr` with before/after evidence. Stack: open PRs via `gh stack submit --auto --open`, then set each title, body, and layer evidence per `file-pr`. Confirm every PR is open with rendered media.
+Invoke `merge-readiness` against the default-branch merge-base (stack: each layer) to produce the PR-ready risk assessment (verdict, core safety proof, confirmed risks, reversibility, verification gaps, unreviewed changes, cleared checks).
 
-## 6. Merge
+## 6. File PR
+
+In work mode, stop here first: embed before/after videos, draft PR title and body (including `## Merge readiness`), and risk verdict in chat, then wait for approval before filing (or take a user-filed PR number to watch).
+
+Invoke `file-pr` with before/after video/evidence and the `## Merge readiness` section. Stack: open PRs via `gh stack submit --auto --open`, then set each title, body, layer evidence, and merge-readiness section per `file-pr`. Confirm every PR is open with rendered media.
+
+## 7. Watch until merge-ready
 
 Check `gh pr checks` and `gh pr view --comments`. If CI finished, act now; else call `watch_pull_request` on open PRs and end turn (outside T3: `gh pr checks --watch`, then read comments). A wake is news, not approval. Repo review bots = bots on recent merged PRs (CodeRabbit, Copilot, Greptile); no CI and no bots goes straight to the gate.
 
 On each wake, re-check status and comments:
-- Failed check, conflict, or review comment: fix, rerun step 2, push (or reply with reason), resolve thread; keep watch on and end turn.
-- Pending checks or bot hasn't reviewed latest push: end turn.
-- Otherwise evaluate the gate.
+- **Human reviewer comment:** never auto-reply, auto-push, or resolve the thread. Wake the user with a summary and proposed fix or reply, keeping watch on until they decide.
+- **Failed check, conflict, or bot review comment:** fix, rerun step 2, re-verify step 4 if behavior changed, push (or reply to bot with reason), resolve bot thread; keep watch on and end turn.
+- **Pending checks or bot hasn't reviewed latest push:** end turn.
+- Otherwise evaluate the ready gate:
+  - All checks green (no CI: step 1 checks pass on final branch).
+  - Every repo review bot reviewed latest push.
+  - Every confirmed finding fixed or convincingly justified; no unreviewed fixes.
+  - Every changed behavior passed live in step 4 with video/evidence.
+  - No unresolved review comments.
+  - Full diff re-read passes your own bar.
 
-Enforce the gate yourself (even without branch protection) and merge only when all hold:
-- All checks green (no CI: step 1 checks pass on final branch).
-- Every repo review bot reviewed latest push.
-- Every confirmed finding fixed or convincingly justified; no unreviewed fixes.
-- Every changed behavior passed live in step 4.
-- No unresolved review comments.
-- Full diff re-read passes your own bar.
+If fixes were pushed after step 6, rerun `merge-readiness` and update the PR's `## Merge readiness` section (and attached media if re-recorded) before finishing.
 
-Merge via the repo's method (from recent merged PRs) and delete the branch. Stack: every layer passes; merge bottom-up with `gh stack merge <top PR> --yes`. On unfixable failure, leave PR open naming the failed condition. Always call `unwatch_pull_request`.
+Never merge. Call `unwatch_pull_request` once ready or on unfixable failure (naming the failed condition).
 
-## 7. File pre-existing issues
+## 8. Pre-existing issues
 
-For issues not caused by this branch (product gaps, failing checks, default-branch bugs): confirm repro on default branch, search open issues first, file a GitHub issue with repro, evidence, and fitting labels from `gh label list` (`bug`, `enhancement`, etc.). Never fix them on this branch.
+For issues not caused by this branch (product gaps, failing checks, default-branch bugs): confirm repro on default branch, search open issues first. Personal repos: file a GitHub issue with repro, evidence, and fitting labels from `gh label list` (`bug`, `enhancement`, etc.). Work mode: report them to the user instead of filing issues. Never fix them on this branch.
 
 ## Report
 
-PR URLs, merged status or failed gate condition, unfixed findings + reasons, unreviewed fixes, maintain outcome, live-verified behaviors, pre-existing issues filed/found.
+PR URLs, ready-gate status or failed gate condition, merge-readiness verdict and what needs human eyes, unfixed findings + reasons, unreviewed fixes, maintain outcome, live-verified behaviors + video paths, pre-existing issues filed/found.

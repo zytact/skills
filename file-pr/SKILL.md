@@ -10,8 +10,9 @@ description: File a concise pull request. Use when asked to file, open, or creat
 - Match repo title conventions (recent merged PRs/git log) and state why it matters:
   - BAD: `perf (server): negotiate permessage-deflate on the websocket`
   - GOOD: `perf(server): cut websocket frame size by 70%+ with gzipping`
-- Lead with the user's problem, then brief fix (no implementation inventory):
+- Follow `.github/PULL_REQUEST_TEMPLATE.md` (or `.github/PULL_REQUEST_TEMPLATE/`) if present. Otherwise lead with the user's problem, then brief fix (no implementation inventory):
   - BAD: `Removed workspace carry-over from every "new thread" entry point and deleted buildContextualThreadOptions and seed-context helpers.`
   - GOOD: `My "new worktree" default was ignored on existing worktrees. Now preferences always apply.`
-- Attach before/after media via `gh` (never commit media); open the PR to confirm it renders (local paths fail). If blocked, name the blocker in PR and report.
+- Attach before/after videos (`.mp4` preferred; `.webm` and `.mov` also render inline) and screenshots via `gh pr create --attach` / `gh pr edit --attach` (never commit media). Keep video clips tight and under GitHub's upload limit (10 MB free repos, 100 MB paid orgs). Open the PR to confirm media renders (local paths fail). If blocked, name the blocker in PR and report.
+- Include a concise `## Merge readiness` section when a `merge-readiness` assessment was run, written in plain engineering prose with no internal agent jargon.
 - Add `Closes #<n>` for closed issues. Open a real PR (not draft) for review bots; babysit if asked.
