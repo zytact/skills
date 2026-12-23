@@ -1,0 +1,5 @@
+interface:
+  display_name: "Merge Readiness"
+  short_description: "Assess PR merge risk with real proof, reversibility, and gaps"
+policy:
+  allow_implicit_invocation: true
