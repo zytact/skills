@@ -3,7 +3,7 @@ name: code-review
 description: Review changes since a Git ref along two separate axes (Standards and Spec) via a delegated finder and adversarial verification. Use when asked to review a branch, PR, WIP diff, or "review since X".
 ---
 
-Review `HEAD` against a user-supplied Git ref along two separate axes: **Standards** (repo coding standards + smell baseline) and **Spec** (originating issue or spec). One finder runs both passes; then you verify every finding adversarially.
+Review changes from a user-supplied Git ref up to the current working tree (committed, staged, unstaged, and untracked) along two separate axes: **Standards** (repo coding standards + smell baseline) and **Spec** (originating issue or spec). One finder runs both passes; then you verify every finding adversarially.
 
 Review one PR at most 3 times total (including pre-PR branch reviews and every fix-and-review cycle). On a 4th run, refuse and tell the caller to report fixes since the last run as unreviewed.
 
@@ -11,7 +11,7 @@ Review one PR at most 3 times total (including pre-PR branch reviews and every f
 
 ### 1. Pin the fixed point
 
-Use the user's ref (commit, branch, tag, `main`, `HEAD~5`), or ask if missing. Validate `git rev-parse <ref>`, capture `git diff <ref>...HEAD` (merge-base) and `git log <ref>..HEAD --oneline`, and stop here if the ref is invalid or the diff is empty.
+Use the user's ref (commit, branch, tag, `main`, `HEAD~5`), or ask if missing. Validate `git rev-parse <ref>`, resolve `<base>` with `git merge-base <ref> HEAD`, and capture `git diff <base>` (committed, staged, and unstaged), `git ls-files --others --exclude-standard` (untracked files, read directly without staging or modifying files), and `git log <ref>..HEAD --oneline`. Stop here if the ref is invalid or both the diff and untracked list are empty.
 
 ### 2. Find the spec
 
@@ -45,13 +45,13 @@ Check normalized `git remote get-url origin` (strip scheme, `git@`, and `.git`, 
 - **Work repo** (unless the user explicitly asks for another model): stay on the active provider (spawn a native subagent or `delegate_task` on the current provider instance; never delegate to Antigravity or another provider).
 - **Personal repo** (or missing `work.json`): spawn a fresh T3 Code `delegate_task` child (check providers via `orchestrator_capabilities`) using Gemini 4 Neon (`thought_level: high`, Antigravity), falling back to Claude Opus (`effort: high`, Claude) and telling the caller. If neither is available, stop and tell the caller. Outside T3 Code, use your own sub-agent and say so.
 
-Pass: diff command, commit list, repo standards files, the full smell baseline pasted verbatim, and the spec path/contents (or `no spec available`).
+Pass: diff command (`git diff <base>`), untracked file list (read those files directly), commit list, repo standards files, the full smell baseline pasted verbatim, and the spec path/contents (or `no spec available`).
 
 Brief:
 
-> Review the diff in two passes: `## Standards` first, then `## Spec` (under 400 words per axis).
+> Review the diff and any untracked files in two passes: `## Standards` first, then `## Spec` (under 400 words per axis).
 >
-> **Standards.** Check every changed file (including CI, scripts, tests, docs) against repo standards and the smell baseline. Report documented violations (citing file and rule) separately from judgement calls (baseline smells with quoted hunks). Repo standards override smells; skip tooling-enforced checks.
+> **Standards.** Check every changed and untracked file (including CI, scripts, tests, docs) against repo standards and the smell baseline. Report documented violations (citing file and rule) separately from judgement calls (baseline smells with quoted hunks). Repo standards override smells; skip tooling-enforced checks.
 >
 > **Spec.** Report missing/partial requirements, unrequested behavior, and seemingly wrong implementations, quoting the relevant spec line for each. If no spec exists, write `no spec available`.
 
