@@ -13,6 +13,7 @@ Normalize `git remote get-url origin` (strip scheme, `git@`, and `.git`, replace
 - Stay on the current provider for steps 2, 4, and 5 (no cross-provider delegation to Antigravity or OpenCode unless the user explicitly asks).
 - Read/update verification skills under `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-*/` (dropping `host`) in place; never commit them.
 - Pause before pushing or opening a replacement PR in step 6: show before/after videos, draft PR body/comment (including `## Merge readiness`), and risk verdict in chat, and wait for user approval.
+- File replacement PRs as drafts, single or stack. Never change an existing PR's draft or ready state; that is the user's call.
 - Step 8 reports pre-existing issues to the user instead of filing them.
 
 Run step 4 in a fresh child: on personal repos, a T3 Code `delegate_task` child on DeepSeek V4.1 Flash Free via OpenCode (get model ID/options via `orchestrator_capabilities`); in work mode, a fresh child on the active provider. Outside T3 Code or if unavailable, run it yourself and note it in the report.
@@ -71,7 +72,7 @@ Invoke `merge-readiness` against the default-branch merge-base (stack: each laye
 In work mode, pause here first: embed before/after videos, draft PR body/comment (including `## Merge readiness`), and risk verdict in chat, then wait for user approval before pushing or filing.
 
 - **In-place.** Push to the fork (if rejected, fall back to replacement with `Co-authored-by`). Append `## Takeover` and `## Merge readiness` to the PR body with changes, `gh`-uploaded before/after video/evidence, and unverified items (rewrite full body per `file-pr` only if missing/inaccurate, labeling contributor evidence historical). Post the in-place comment.
-- **Replacement.** File via `file-pr` crediting the author, with takeover changes, uploaded video/evidence, `## Merge readiness`, and unverified items. For stacks, run `gh stack submit --auto --open`, then title/describe each layer per `file-pr` with matching evidence and merge-readiness section. Close the original PR with the replacement comment.
+- **Replacement.** File via `file-pr` crediting the author, with takeover changes, uploaded video/evidence, `## Merge readiness`, and unverified items. For stacks, run `gh stack submit --auto --open` (work mode: `gh stack submit --auto`, which creates drafts; never pass `--open`, which also marks existing PRs ready), then title/describe each layer per `file-pr` with matching evidence and merge-readiness section. Close the original PR with the replacement comment.
 
 Keep templates verbatim in tone (plain, no emojis, no filler praise; drop unused bullets):
 
@@ -104,11 +105,13 @@ Done when pushed, evidence renders, and comment is posted.
 
 Read `gh pr checks` and `gh pr view --comments` first; act immediately if CI already finished. Call `watch_pull_request` on open PRs and end turn (outside T3 Code, `gh pr checks --watch`, then read comments). Review bots are those on recent merged PRs (CodeRabbit, Copilot, Greptile); with no CI and no bots, go straight to the gate.
 
+**Draft PRs:** many repos skip CI and review bots on drafts. Allow about a minute after each push for checks to register, then wait only for checks and bot reviews that have started on the latest push. Treat the rest as skipped: they don't block the gate, and the report lists them as not run on the draft. If the user marks the PR ready, the full gate applies.
+
 On each wake, re-read checks and comments:
 - Human reviewer comment: never auto-reply, auto-push, or resolve the thread. Wake the user with a summary and proposed fix or reply, keeping watch on until they decide.
 - Failed check, conflict, or bot review comment: fix, run step 2, re-verify step 4 if behavior changed, push (or reply to bot with reason), resolve bot thread, keep watching, end turn.
-- Pending checks or missing bot review on latest push: end turn.
-- Otherwise evaluate the ready gate: all checks green (or step 1 local checks if no CI), all repo review bots reviewed latest push, all confirmed findings fixed or convincingly justified with no unreviewed fixes, step 4 passed live, zero unresolved comments, final full-diff read looks ready.
+- Pending checks or missing bot review on latest push (drafts: only those that have started): end turn.
+- Otherwise evaluate the ready gate: all checks green (or step 1 local checks if no CI, or CI skipped on a draft), all repo review bots reviewed latest push (drafts: every bot that started), all confirmed findings fixed or convincingly justified with no unreviewed fixes, step 4 passed live, zero unresolved comments, final full-diff read looks ready.
 
 If fixes were pushed after step 6, rerun `merge-readiness` and update the PR's `## Merge readiness` section before finishing.
 
@@ -124,4 +127,4 @@ Done when every pre-existing problem is filed (personal) or reported (work).
 
 ## Report
 
-PR URLs, path, ready gate pass/fail reason, merge-readiness verdict and what needs human eyes, unfixed findings and why, unreviewed fixes, maintain outcome, live-verified behaviors + video paths, unverified items, and pre-existing issues filed or found.
+PR URLs (noting drafts), path, ready gate pass/fail reason, checks and bots not run on a draft, merge-readiness verdict and what needs human eyes, unfixed findings and why, unreviewed fixes, maintain outcome, live-verified behaviors + video paths, unverified items, and pre-existing issues filed or found.
