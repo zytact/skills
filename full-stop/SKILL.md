@@ -13,6 +13,7 @@ Normalize `git remote get-url origin` (strip scheme, `git@`, and `.git`, replace
 - Stay on the current provider for steps 2, 4, and 5 (no cross-provider delegation to Antigravity or OpenCode unless the user explicitly asks).
 - Store and read verification skills under `${AGENT_REPOS_DIR:-~/.local/share/agent-repos}/<org>/<repo>/verify-*/` (dropping `host`); never commit them.
 - Pause before step 6 (File PR): embed before/after videos, draft PR title and body (including `## Merge readiness`), and risk verdict in chat, and wait for user approval before filing (or accept a user-filed PR number to watch).
+- File PRs as drafts, single or stack. Never mark them ready for review; that is the user's call.
 - Step 8 reports pre-existing issues to the user instead of filing them.
 
 Run step 4 in a fresh child: on personal repos, a T3 Code `delegate_task` child on DeepSeek V4.1 Flash Free via OpenCode (`orchestrator_capabilities` for model ID/options); in work mode, a fresh child on the active provider. Outside T3 or if unavailable, run it yourself and note it in the report.
@@ -51,19 +52,21 @@ Invoke `merge-readiness` against the default-branch merge-base (stack: each laye
 
 In work mode, stop here first: embed before/after videos, draft PR title and body (including `## Merge readiness`), and risk verdict in chat, then wait for approval before filing (or take a user-filed PR number to watch).
 
-Invoke `file-pr` with before/after video/evidence and the `## Merge readiness` section. Stack: open PRs via `gh stack submit --auto --open`, then set each title, body, layer evidence, and merge-readiness section per `file-pr`. Confirm every PR is open with rendered media.
+Invoke `file-pr` with before/after video/evidence and the `## Merge readiness` section. Stack: open PRs via `gh stack submit --auto --open` (work mode: `gh stack submit --auto`, which creates drafts; never pass `--open`, which also marks existing PRs ready), then set each title, body, layer evidence, and merge-readiness section per `file-pr`. Confirm every PR is open (work mode: open as a draft) with rendered media.
 
 ## 7. Watch until merge-ready
 
 Check `gh pr checks` and `gh pr view --comments`. If CI finished, act now; else call `watch_pull_request` on open PRs and end turn (outside T3: `gh pr checks --watch`, then read comments). A wake is news, not approval. Repo review bots = bots on recent merged PRs (CodeRabbit, Copilot, Greptile); no CI and no bots goes straight to the gate.
 
+**Draft PRs:** many repos skip CI and review bots on drafts. Allow about a minute after each push for checks to register, then wait only for checks and bot reviews that have started on the latest push. Treat the rest as skipped: they don't block the gate, and the report lists them as not run on the draft. If the user marks the PR ready, the full gate applies.
+
 On each wake, re-check status and comments:
 - **Human reviewer comment:** never auto-reply, auto-push, or resolve the thread. Wake the user with a summary and proposed fix or reply, keeping watch on until they decide.
 - **Failed check, conflict, or bot review comment:** fix, rerun step 2, re-verify step 4 if behavior changed, push (or reply to bot with reason), resolve bot thread; keep watch on and end turn.
-- **Pending checks or bot hasn't reviewed latest push:** end turn.
+- **Pending checks or bot hasn't reviewed latest push (drafts: only those that have started):** end turn.
 - Otherwise evaluate the ready gate:
-  - All checks green (no CI: step 1 checks pass on final branch).
-  - Every repo review bot reviewed latest push.
+  - All checks green (no CI, or CI skipped on a draft: step 1 checks pass on final branch).
+  - Every repo review bot reviewed latest push (drafts: every bot that started).
   - Every confirmed finding fixed or convincingly justified; no unreviewed fixes.
   - Every changed behavior passed live in step 4 with video/evidence.
   - No unresolved review comments.
@@ -79,4 +82,4 @@ For issues not caused by this branch (product gaps, failing checks, default-bran
 
 ## Report
 
-PR URLs, ready-gate status or failed gate condition, merge-readiness verdict and what needs human eyes, unfixed findings + reasons, unreviewed fixes, maintain outcome, live-verified behaviors + video paths, pre-existing issues filed/found.
+PR URLs (noting drafts), ready-gate status or failed gate condition, checks and bots not run on a draft, merge-readiness verdict and what needs human eyes, unfixed findings + reasons, unreviewed fixes, maintain outcome, live-verified behaviors + video paths, pre-existing issues filed/found.
